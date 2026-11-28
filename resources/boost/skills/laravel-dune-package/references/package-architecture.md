@@ -82,7 +82,7 @@ Merge into the package’s `composer.json`:
   "scripts": {
     "arch:boundaries": "@php tools/package-check.php",
     "arch:boundaries:diff": "@php tools/package-check.php --diff-base=main",
-    "arch:writes": "@php vendor/bin/phpstan analyse -c tools/package-phpstan.neon --autoload-file=tools/Architecture/PackageOwnedWriteRule.php --no-progress",
+    "arch:writes": "@php tools/arch-writes.php",
     "arch:check": [
       "@arch:boundaries",
       "@arch:writes"
