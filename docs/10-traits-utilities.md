@@ -648,6 +648,33 @@ $changed = CanonicalSlug::persist($venue, $slug, app(SlugRedirectRecorder::class
 
 Unsaved slug edits on the model are discarded in favor of the stored value first; the write itself is quiet and timestamp-preserving. `CanonicalSlug::syncChanged()` records a redirect for a slug the caller already changed.
 
+## Cross-connection transactions
+
+`AIArmada\CommerceSupport\Support\CrossConnectionTransaction` serializes a
+child write against a lock row on another connection:
+
+```php
+use AIArmada\CommerceSupport\Support\CrossConnectionTransaction;
+
+app(CrossConnectionTransaction::class)->run(
+    $orderConnection,
+    $registrationConnection,
+    function () use ($order): void {
+        $order->newQuery()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+        $registration->save();
+    },
+);
+```
+
+When both connections are the same, the callback runs in one transaction. When
+they differ, the lock transaction opens first, the child transaction commits
+while the lock is still held, and child after-commit callbacks run after the
+lock commits. Both connections must start outside an existing transaction;
+otherwise the call throws `LogicException` instead of committing a child write
+that the outer transaction could still roll back. This is intentionally not
+distributed atomicity: a crash after the child commit can leave the child rows
+committed, so callers must make their child write idempotent and replayable.
+
 ## Exception Classes
 
 ### CommerceException
