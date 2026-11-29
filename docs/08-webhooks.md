@@ -201,7 +201,7 @@ class ProcessPaymentWebhook extends CommerceWebhookProcessor
 }
 ```
 
-The base job extracts the event type from `event_type` (falling back to `'unknown'`) and the provider event id from `event_id` or `id`. It acquires a row lock, skips already-processed rows, deduplicates provider event IDs across webhook rows (falling back to a payload hash when the payload carries no event ID), calls `processEvent()`, then marks the `WebhookCall` as processed. Override `extractEventType()` / `extractEventId()` if your gateway uses different payload keys.
+The base job extracts the event type from `event_type`, `event`, or `type` (falling back to `'unknown'`) and the provider event id from `event_id` or `id`. It acquires a row lock, skips already-processed rows, deduplicates provider event IDs across webhook rows (falling back to a payload hash when the payload carries no event ID), calls `processEvent()`, then marks the `WebhookCall` as processed. Override `extractEventType()` / `extractEventId()` if your gateway uses different payload keys.
 
 ### Idempotent Processing
 
@@ -214,7 +214,7 @@ The base handler is idempotent at two levels:
 - The current payload's event type (whatever `extractEventType()` returns) is matched strictly: a candidate row must carry the **same** `event_type` column value. A row with the same event ID but a different event type (e.g. `payment.completed` vs `payment.refunded`) is **not** considered a duplicate and will be processed independently.
 - If the current payload has **no** event type, `extractEventType()` returns `'unknown'`, so only rows that also carry `unknown` are treated as duplicates, preventing accidental suppression when a provider starts adding type fields in a later webhook version.
 - If the payload has **no event ID**, the claim stamps a hash of the payload as the event identity instead, so identical redeliveries still deduplicate while genuinely different payloads process independently.
-- Deduplication is scoped to the owner: the claim hashes the `__owner_type` / `__owner_id` identity read from the payload (stamped by the receiving controller) into an `owner_hash` column, and a candidate row must carry the same `owner_hash`. Ownerless deliveries hash to a fixed sentinel and only deduplicate against other ownerless deliveries. This applies only when the `WebhookCall` table has the `owner_type` / `owner_id` / `owner_hash` columns.
+- Deduplication always uses the unique `(name, event_id, event_type, owner_hash)` key. The default processor is ownerless; processors may opt into owner-scoped deduplication only after independently establishing a trusted owner. Ownerless deliveries use a fixed sentinel. Failed or stale claims are superseded atomically, and claim tokens fence late outcomes. The 30-minute processing lease is a crash-recovery mechanism, not an exactly-once guarantee for arbitrary side effects: handlers must remain idempotent when a timed-out worker resumes.
 
 You should still make your own domain writes idempotent inside `processEvent()` (for example, avoid double-marking paid orders):
 

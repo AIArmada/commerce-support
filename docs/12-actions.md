@@ -19,7 +19,7 @@ Actions are ideal for:
 | Action | Purpose | Entry Point |
 |--------|---------|------------|
 | [ResolveOwnedModelOrFailAction](#resolveownedmodelorfailaction) | Owner-scoped model lookup with authorization | `::run(modelClass, id, owner, includeGlobal, message)` |
-| [ProcessWebhookCallAction](#processwebhookcallaction) | Webhook transaction, deduplication, event extraction | `::run(webhookCall, extractEventType, extractEventId, isDuplicateProcessedEvent, processEvent, extractOwner)` |
+| [ProcessWebhookCallAction](#processwebhookcallaction) | Webhook transaction, deduplication, event extraction | `::run(webhookCall, extractEventType, extractEventId, processEvent, extractOwner)` |
 | [UpsertEnvVariablesAction](#upsertenvvariablesaction) | Parse and upsert .env file key-value pairs | `::run(updates, force, warn, info)` |
 | [DiscoverCommercePublishTagsAction](#discovercommercepublishtagsaction) | Discover publish tags for configs + migrations | `::run(includeConfig)` |
 | [DiscoverCommerceMigrationPublishTagsAction](#discovercommercemigrationpublishtagsaction) | Discover publish tags for migrations only | `::run()` |
@@ -68,11 +68,6 @@ ProcessWebhookCallAction::run(
     webhookCall: $webhookCall,
     extractEventType: fn (array $payload): string => $payload['event'],
     extractEventId: fn (array $payload): ?string => $payload['id'] ?? null,
-    isDuplicateProcessedEvent: function (WebhookCall $current, array $payload, string $eventType): bool {
-        return Event::where('event_type', $eventType)
-            ->where('external_id', $payload['id'] ?? null)
-            ->exists();
-    },
     processEvent: function (string $eventType, array $eventPayload): void {
         // Process the webhook event
         Event::dispatch(new WebhookEventReceived($eventType, $eventPayload));
