@@ -36,7 +36,7 @@ LikeSearch::startsWith($search); // escaped%
 LikeSearch::endsWith($search);   // %escaped
 ```
 
-For raw expressions, use `LikeSearch::escape($value)` for the pattern and append `LikeSearch::escapeClause($source)` so PostgreSQL, SQLite, and SQL Server get the correct escape literal:
+For raw expressions, use `LikeSearch::escape($value)` for the pattern and append `LikeSearch::escapeClause($source)` so PostgreSQL, SQLite, SQL Server, MySQL, and MariaDB get the correct escape literal:
 
 ```php
 $escape = LikeSearch::escapeClause($query);

@@ -37,6 +37,7 @@ final class LikeSearch
         $driver = ConnectionDriver::name($connection);
 
         return match ($driver) {
+            'mysql', 'mariadb' => "ESCAPE '\\\\'",
             'pgsql', 'sqlite', 'sqlsrv' => "ESCAPE '\\'",
             default => throw new RuntimeException("Unsupported database driver [{$driver}] for escaped LIKE searches."),
         };
