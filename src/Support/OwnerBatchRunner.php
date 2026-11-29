@@ -20,13 +20,13 @@ final class OwnerBatchRunner
     private ?string $includeGlobalConfigKey;
 
     /**
-     * @param  class-string<TModel>  $modelClass  Model to discover owner tuples from
+     * @param  class-string<TModel>|list<class-string<TModel>>  $modelClasses  Model(s) to discover owner tuples from
      * @param  array{enabled?: string, include_global?: string}|null  $ownerConfig  Optional config keys;
      *                                                                              omitted keys fall back to
      *                                                                              the model's `ownerScopeConfig()`.
      */
     public function __construct(
-        private readonly string $modelClass,
+        private readonly string | array $modelClasses,
         ?array $ownerConfig = null,
     ) {
         $this->enabledConfigKey = $ownerConfig['enabled'] ?? null;
@@ -114,37 +114,46 @@ final class OwnerBatchRunner
      */
     private function discoverOwners(): Collection
     {
-        /** @var TModel $model */
-        $model = new $this->modelClass;
-
-        $columns = OwnerTupleColumns::forModelClass($this->modelClass);
-
         /** @var list<Model|null> $owners */
         $owners = [];
+        $seen = [];
         $seenGlobal = false;
 
-        $rows = $model->getConnection()->table($model->getTable())
-            ->select([$columns->ownerTypeColumn, $columns->ownerIdColumn])
-            ->distinct()
-            ->orderBy($columns->ownerTypeColumn)
-            ->orderBy($columns->ownerIdColumn)
-            ->cursor();
+        foreach ((array) $this->modelClasses as $modelClass) {
+            /** @var TModel $model */
+            $model = new $modelClass;
+            $columns = OwnerTupleColumns::forModelClass($modelClass);
 
-        foreach ($rows as $row) {
-            $parsed = OwnerTupleParser::fromRow($row, $columns);
+            $rows = $model->getConnection()->table($model->getTable())
+                ->select([$columns->ownerTypeColumn, $columns->ownerIdColumn])
+                ->distinct()
+                ->orderBy($columns->ownerTypeColumn)
+                ->orderBy($columns->ownerIdColumn)
+                ->cursor();
 
-            if ($parsed->isExplicitGlobal()) {
-                if ($seenGlobal) {
+            foreach ($rows as $row) {
+                $parsed = OwnerTupleParser::fromRow($row, $columns);
+
+                if ($parsed->isExplicitGlobal()) {
+                    if ($seenGlobal) {
+                        continue;
+                    }
+
+                    $seenGlobal = true;
+                    $owners[] = null;
+
                     continue;
                 }
 
-                $seenGlobal = true;
-                $owners[] = null;
+                $key = $parsed->owner_type . ':' . $parsed->owner_id;
 
-                continue;
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+                $owners[] = $parsed->toOwnerModelOrFail();
             }
-
-            $owners[] = $parsed->toOwnerModelOrFail();
         }
 
         return collect($owners);
@@ -196,12 +205,14 @@ final class OwnerBatchRunner
 
     private function modelOwnerScopeConfig(): ?OwnerScopeConfig
     {
-        if (! method_exists($this->modelClass, 'ownerScopeConfig')) {
+        $modelClass = is_array($this->modelClasses) ? ($this->modelClasses[0] ?? null) : $this->modelClasses;
+
+        if ($modelClass === null || ! method_exists($modelClass, 'ownerScopeConfig')) {
             return null;
         }
 
         /** @var OwnerScopeConfig $config */
-        $config = $this->modelClass::ownerScopeConfig();
+        $config = $modelClass::ownerScopeConfig();
 
         return $config;
     }
