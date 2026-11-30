@@ -69,11 +69,11 @@ trait HasWebhookLifecycle
      */
     public function markForRetry(string $reason): static
     {
-        $this->setAttribute('status', 'retrying');
-        $this->setAttribute('last_retry_at', new CarbonImmutable);
-        $this->increment('retry_count');
-
-        $this->save();
+        $this->increment('retry_count', 1, [
+            'status' => 'retrying',
+            'last_retry_at' => new CarbonImmutable,
+            'exception' => $reason,
+        ]);
 
         return $this;
     }

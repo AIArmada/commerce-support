@@ -14,7 +14,9 @@ use Illuminate\Cache\Repository;
 use Illuminate\Cache\TaggableStore;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use InvalidArgumentException;
 use stdClass;
@@ -133,7 +135,7 @@ final class OwnerCache
             return self::unwrap($cached);
         }
 
-        if (! self::supportsLocks($repository)) {
+        if (self::supportsLocks($repository) === false) {
             return self::rememberWithoutLock($repository, $key, $ttl, $callback);
         }
 
@@ -162,6 +164,36 @@ final class OwnerCache
         } catch (LockTimeoutException) {
             return $callback();
         }
+    }
+
+    public static function rememberQueryCount(Model | OwnerScopeIdentifiable | null $owner, string $logicalKey, int $ttl, Builder $query): int
+    {
+        return self::rememberQuery($owner, $logicalKey, $ttl, $query, fn (): int => $query->count());
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function rememberQuery(Model | OwnerScopeIdentifiable | null $owner, string $logicalKey, int $ttl, Builder $query, callable $callback): mixed
+    {
+        $connection = $query->getConnection();
+
+        if ($connection instanceof Connection && $connection->transactionLevel() === 0) {
+            $fingerprint = hash('sha256', serialize([
+                $connection->getName(),
+                $connection->getDatabaseName(),
+                $connection->getTablePrefix(),
+                $query->toSql(),
+                $query->getBindings(),
+            ]));
+
+            return self::remember($owner, $logicalKey . '.' . $fingerprint, $ttl, $callback);
+        }
+
+        return $callback();
     }
 
     /**
@@ -216,7 +248,7 @@ final class OwnerCache
 
     private static function repositoryForOwnerKey(string $ownerKey): mixed
     {
-        if (! self::supportsTagging()) {
+        if (self::supportsTagging() === false) {
             return Cache::store();
         }
 

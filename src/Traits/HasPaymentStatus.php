@@ -6,6 +6,7 @@ namespace AIArmada\CommerceSupport\Traits;
 
 use AIArmada\CommerceSupport\Contracts\Payment\PaymentStatus;
 use AIArmada\CommerceSupport\Exceptions\PaymentGatewayException;
+use AIArmada\CommerceSupport\Support\Payment\PaymentTimestampColumns;
 use Carbon\CarbonImmutable;
 
 /**
@@ -108,14 +109,8 @@ trait HasPaymentStatus
         $timestamps = $this->getPaymentStatusTimestamps();
         $column = $timestamps[$newStatus->value] ?? null;
 
-        if ($column !== null) {
-            $table = $this->getTable();
-            $connection = $this->getConnection();
-            $schema = $connection->getSchemaBuilder();
-
-            if ($schema->hasColumn($table, $column)) {
-                $this->setAttribute($column, new CarbonImmutable);
-            }
+        if ($column !== null && $this->hasPaymentTimestampColumn($column)) {
+            $this->setAttribute($column, new CarbonImmutable);
         }
 
         if ($save) {
@@ -123,6 +118,11 @@ trait HasPaymentStatus
         }
 
         return $this;
+    }
+
+    private function hasPaymentTimestampColumn(string $column): bool
+    {
+        return app(PaymentTimestampColumns::class)->has($this->getConnection(), $this->getTable(), $column);
     }
 
     /**

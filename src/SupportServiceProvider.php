@@ -24,6 +24,7 @@ use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use AIArmada\CommerceSupport\Support\Payment\ActorPaymentSubjectDriver;
 use AIArmada\CommerceSupport\Support\Payment\GuestPaymentSubjectDriver;
 use AIArmada\CommerceSupport\Support\Payment\PaymentSubjectResolver;
+use AIArmada\CommerceSupport\Support\Payment\PaymentTimestampColumns;
 use AIArmada\CommerceSupport\Support\PublicHttpUrlGuard;
 use AIArmada\CommerceSupport\Support\SettingsExchangeRateProvider;
 use AIArmada\CommerceSupport\Support\SettingsMigrationPath;
@@ -91,6 +92,7 @@ final class SupportServiceProvider extends PackageServiceProvider
     public function packageRegistered(): void
     {
         $this->app->scoped(OwnerModelLookup::class);
+        $this->app->scoped(PaymentTimestampColumns::class);
         $this->registerOwnerResolver();
         $this->registerExchangeRates();
         $this->registerPaymentSubjectResolver();

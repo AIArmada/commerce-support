@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use NumberFormatter;
 use RuntimeException;
 
@@ -66,6 +68,25 @@ final class MoneyNormalizer
         }
 
         return $formatted;
+    }
+
+    public static function fromDecimal(string | int | float $amount): int
+    {
+        return BigDecimal::of((string) $amount)->multipliedBy(100)->toScale(0, RoundingMode::HalfUp)->toInt();
+    }
+
+    public static function adjustPercentage(int $minor, string | int | float $percentage, bool $increase): int
+    {
+        $factor = BigDecimal::of(100);
+        $rate = BigDecimal::of((string) $percentage);
+        $factor = $increase ? $factor->plus($rate) : $factor->minus($rate);
+
+        return BigDecimal::of($minor)->multipliedBy($factor)->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
+    }
+
+    public static function toDecimalString(int $minor): string
+    {
+        return (string) BigDecimal::of($minor)->dividedBy(100, 2);
     }
 
     private static function decimalString(int $minor, int $precision): string
