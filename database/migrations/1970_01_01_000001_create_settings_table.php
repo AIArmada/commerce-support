@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('name');
             $table->boolean('locked')->default(false);
             $table->{commerce_json_column_type('commerce-support', 'jsonb')}('payload');
-            $table->timestamps();
+            $table->timestampsTz();
             $table->unique(['group', 'name']);
         });
     }

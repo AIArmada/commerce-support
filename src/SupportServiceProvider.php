@@ -67,12 +67,12 @@ final class SupportServiceProvider extends PackageServiceProvider
             ->name('commerce-support')
             ->hasConfigFile('commerce-support')
             ->hasMigrations([
-                '2025_01_01_000001_create_saved_searches_table',
-                '2025_01_01_000002_create_reports_table',
-                '2025_01_01_000003_create_notification_preferences_table',
-                '2025_01_01_000004_create_languages_table',
-                '2025_01_01_000005_create_currencies_table',
-                '2025_01_01_000006_create_timezones_table',
+                '1970_01_01_000005_create_saved_searches_table',
+                '1970_01_01_000006_create_reports_table',
+                '1970_01_01_000007_create_notification_preferences_table',
+                '1970_01_01_000008_create_languages_table',
+                '1970_01_01_000009_create_currencies_table',
+                '1970_01_01_000010_create_timezones_table',
             ])
             ->hasCommands([
                 Commands\SetupCommand::class,
@@ -212,7 +212,7 @@ final class SupportServiceProvider extends PackageServiceProvider
         // table-exists check would wrongly skip registration. Run-time safety
         // lives in the migrations themselves (idempotent up methods).
 
-        $settingsMigrationPath = __DIR__ . '/../database/migrations/1970_01_01_000000_create_settings_table.php';
+        $settingsMigrationPath = __DIR__ . '/../database/migrations/1970_01_01_000001_create_settings_table.php';
 
         $publishedSettingsMigrations = glob(database_path('migrations/*_create_settings_table.php'));
 
@@ -249,7 +249,7 @@ final class SupportServiceProvider extends PackageServiceProvider
             );
         }
 
-        $tagsMigrationPath = dirname(__DIR__) . '/database/migrations/1970_01_01_000001_create_tag_tables.php.stub';
+        $tagsMigrationPath = dirname(__DIR__) . '/database/migrations/1970_01_01_000002_create_tag_tables.php.stub';
 
         if (is_file($tagsMigrationPath)) {
             ConditionalMigrationLoader::loadFileIfMissing(
@@ -273,7 +273,7 @@ final class SupportServiceProvider extends PackageServiceProvider
         }
 
         if ($this->shouldLoadWebhookCallsMigration()) {
-            $webhookCallsMigrationPath = dirname(__DIR__) . '/database/migrations/1970_01_01_000003_create_webhook_calls_table.php.stub';
+            $webhookCallsMigrationPath = dirname(__DIR__) . '/database/migrations/1970_01_01_000004_create_webhook_calls_table.php.stub';
 
             if (is_file($webhookCallsMigrationPath)) {
                 ConditionalMigrationLoader::loadFileIfMissing(
@@ -345,7 +345,7 @@ final class SupportServiceProvider extends PackageServiceProvider
 
     private function resolveCommerceSupportAuditMigrationPath(): ?string
     {
-        $path = dirname(__DIR__) . '/database/migrations/1970_01_01_000002_create_audits_table.php.stub';
+        $path = dirname(__DIR__) . '/database/migrations/1970_01_01_000003_create_audits_table.php.stub';
 
         return is_file($path) ? $path : null;
     }
