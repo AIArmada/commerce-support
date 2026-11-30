@@ -6,7 +6,7 @@ namespace AIArmada\CommerceSupport\Support;
 
 use AIArmada\CommerceSupport\Data\RecordReference;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
+use InvalidArgumentException;
 
 /**
  * Hydrates trusted owner references at the framework boundary. The scoped
@@ -28,7 +28,7 @@ final class OwnerModelLookup
         $model = OwnerContext::fromTypeAndId($reference->type, $reference->id);
 
         if ($model === null) {
-            throw (new ModelNotFoundException)->setModel($reference->type, [$reference->id]);
+            throw new InvalidArgumentException('An owner reference must resolve to a model.');
         }
 
         // The resolver has selected the trusted tenant. Do not recursively

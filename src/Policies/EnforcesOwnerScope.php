@@ -63,7 +63,7 @@ trait EnforcesOwnerScope
             return OwnerContext::isExplicitGlobal() && $ownerType === null;
         }
 
-        if ($ownerType !== null && $this->matchesOwner($owner, $ownerType, $ownerId)) {
+        if ($ownerType !== null && $ownerId !== null && $this->matchesOwner($owner, $ownerType, $ownerId)) {
             return true;
         }
 
@@ -92,7 +92,7 @@ trait EnforcesOwnerScope
             return OwnerContext::isExplicitGlobal() && $ownerType === null;
         }
 
-        return $ownerType !== null && $this->matchesOwner($owner, $ownerType, $ownerId);
+        return $ownerType !== null && $ownerId !== null && $this->matchesOwner($owner, $ownerType, $ownerId);
     }
 
     /**
@@ -103,9 +103,13 @@ trait EnforcesOwnerScope
         $ownerType = $record->getAttribute($config->ownerTypeColumn);
         $ownerId = $record->getAttribute($config->ownerIdColumn);
 
+        if ($ownerId !== null && ! is_string($ownerId) && ! is_int($ownerId)) {
+            throw new InvalidArgumentException('Invalid record owner identifier.');
+        }
+
         return [
             is_scalar($ownerType) && (string) $ownerType !== '' ? (string) $ownerType : null,
-            is_scalar($ownerId) && (string) $ownerId !== '' ? $ownerId : null,
+            $ownerId !== null && (string) $ownerId !== '' ? $ownerId : null,
         ];
     }
 

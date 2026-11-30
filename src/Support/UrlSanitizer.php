@@ -27,7 +27,7 @@ final class UrlSanitizer
             static function (array $match): string {
                 $code = $match[1] !== '' ? (int) hexdec($match[1]) : (int) $match[2];
 
-                return $code <= 127 ? chr($code) : $match[0];
+                return $code >= 0 && $code <= 127 ? chr($code) : $match[0];
             },
             $trimmed,
         ) ?? $trimmed;

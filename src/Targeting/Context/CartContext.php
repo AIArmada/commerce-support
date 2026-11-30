@@ -95,11 +95,11 @@ readonly class CartContext
 
     private static function extractCartValue(mixed $cart): int
     {
-        if (method_exists($cart, 'getRawSubtotalWithoutConditions')) {
+        if (is_object($cart) && method_exists($cart, 'getRawSubtotalWithoutConditions')) {
             return $cart->getRawSubtotalWithoutConditions();
         }
 
-        if (method_exists($cart, 'getSubtotal')) {
+        if (is_object($cart) && method_exists($cart, 'getSubtotal')) {
             return (int) $cart->getSubtotal();
         }
 
@@ -108,14 +108,14 @@ readonly class CartContext
 
     private static function extractCartQuantity(mixed $cart): int
     {
-        if (method_exists($cart, 'getItems')) {
+        if (is_object($cart) && method_exists($cart, 'getItems')) {
             $items = $cart->getItems();
             if ($items instanceof Collection) {
                 return $items->sum(fn ($item) => $item->quantity ?? 1);
             }
         }
 
-        if (method_exists($cart, 'getTotalQuantity')) {
+        if (is_object($cart) && method_exists($cart, 'getTotalQuantity')) {
             return $cart->getTotalQuantity();
         }
 
@@ -127,7 +127,7 @@ readonly class CartContext
      */
     private static function extractProductIdentifiers(mixed $cart): array
     {
-        if (! method_exists($cart, 'getItems')) {
+        if (! is_object($cart) || ! method_exists($cart, 'getItems')) {
             return [];
         }
 
@@ -148,7 +148,7 @@ readonly class CartContext
                     return $item->id ?? null;
                 }
 
-                if (method_exists($model, 'getSku')) {
+                if (is_object($model) && method_exists($model, 'getSku')) {
                     return $model->getSku();
                 }
 
@@ -169,7 +169,7 @@ readonly class CartContext
      */
     private static function extractProductCategories(mixed $cart): array
     {
-        if (! method_exists($cart, 'getItems')) {
+        if (! is_object($cart) || ! method_exists($cart, 'getItems')) {
             return [];
         }
 
@@ -192,7 +192,7 @@ readonly class CartContext
                     return [];
                 }
 
-                if (method_exists($model, 'getCategories')) {
+                if (is_object($model) && method_exists($model, 'getCategories')) {
                     return $model->getCategories();
                 }
 
@@ -247,8 +247,13 @@ readonly class CartContext
                 continue;
             }
 
-            /** @var class-string<Model> $class */
-            $class = $group->first()::class;
+            $first = $group->first();
+
+            if (! $first instanceof Model) {
+                continue;
+            }
+
+            $class = $first::class;
 
             $loaded = $class::query()->whereKey($keys->all())->with('categories')->get()
                 ->keyBy(fn (Model $model): int | string => $model->getKey());
@@ -268,13 +273,13 @@ readonly class CartContext
      */
     private static function extractCartMetadata(mixed $cart): array
     {
-        if (method_exists($cart, 'getAllMetadata')) {
+        if (is_object($cart) && method_exists($cart, 'getAllMetadata')) {
             $metadata = $cart->getAllMetadata();
 
             return is_array($metadata) ? $metadata : [];
         }
 
-        if (method_exists($cart, 'getMetadata')) {
+        if (is_object($cart) && method_exists($cart, 'getMetadata')) {
             $metadataMethod = new ReflectionMethod($cart, 'getMetadata');
 
             if ($metadataMethod->getNumberOfRequiredParameters() > 0) {
@@ -294,7 +299,7 @@ readonly class CartContext
      */
     private static function extractCartItems(mixed $cart): ?Collection
     {
-        if (! method_exists($cart, 'getItems')) {
+        if (! is_object($cart) || ! method_exists($cart, 'getItems')) {
             return null;
         }
 

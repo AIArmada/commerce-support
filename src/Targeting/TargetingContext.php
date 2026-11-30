@@ -202,7 +202,7 @@ readonly class TargetingContext implements TargetingContextInterface
      */
     public function hasCartMetadata(string $key): bool
     {
-        if ($this->cart === null || ! method_exists($this->cart, 'hasMetadata')) {
+        if (! is_object($this->cart) || ! method_exists($this->cart, 'hasMetadata')) {
             return false;
         }
 
@@ -214,7 +214,7 @@ readonly class TargetingContext implements TargetingContextInterface
      */
     public function getCartMetadata(string $key, mixed $default = null): mixed
     {
-        if ($this->cart === null || ! method_exists($this->cart, 'getMetadata')) {
+        if (! is_object($this->cart) || ! method_exists($this->cart, 'getMetadata')) {
             return $default;
         }
 
@@ -230,7 +230,7 @@ readonly class TargetingContext implements TargetingContextInterface
             return (string) $this->metadata['currency'];
         }
 
-        if ($this->cart !== null && method_exists($this->cart, 'getCurrency')) {
+        if (is_object($this->cart) && method_exists($this->cart, 'getCurrency')) {
             return $this->cart->getCurrency();
         }
 
@@ -244,7 +244,7 @@ readonly class TargetingContext implements TargetingContextInterface
      */
     public function getCartItems(): Collection
     {
-        if ($this->cart === null || ! method_exists($this->cart, 'getItems')) {
+        if (! is_object($this->cart) || ! method_exists($this->cart, 'getItems')) {
             return collect();
         }
 
@@ -258,7 +258,7 @@ readonly class TargetingContext implements TargetingContextInterface
      */
     public function hasCartItem(string $itemId): bool
     {
-        if ($this->cart === null || ! method_exists($this->cart, 'has')) {
+        if (! is_object($this->cart) || ! method_exists($this->cart, 'has')) {
             return false;
         }
 

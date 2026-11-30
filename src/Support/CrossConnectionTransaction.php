@@ -50,7 +50,7 @@ final class CrossConnectionTransaction
         $deferredManager = new DeferredDatabaseTransactionsManager;
         $childConnection->setTransactionManager($deferredManager);
 
-        $result = null;
+        $result = [];
         $childCommitted = false;
         $failure = null;
 
@@ -59,7 +59,7 @@ final class CrossConnectionTransaction
 
             try {
                 $childConnection->beginTransaction();
-                $result = $work();
+                $result = [$work()];
                 $childConnection->commit();
                 $childCommitted = true;
                 $lockConnection->commit();
@@ -92,6 +92,10 @@ final class CrossConnectionTransaction
             throw $failure;
         }
 
-        return $result;
+        if ($result === []) {
+            throw new LogicException('Transaction completed without a result.');
+        }
+
+        return $result[0];
     }
 }

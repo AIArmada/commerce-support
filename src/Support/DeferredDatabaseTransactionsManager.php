@@ -46,9 +46,12 @@ final class DeferredDatabaseTransactionsManager extends DatabaseTransactionsMana
                 && $transaction->level >= $levelBeingCommitted
         )->values();
 
-        [$forThisConnection, $forOtherConnections] = $this->committedTransactions->partition(
+        $partitions = $this->committedTransactions->partition(
             fn (DatabaseTransactionRecord $transaction): bool => $transaction->connection === $connection
         );
+
+        $forThisConnection = $partitions->get(0, new Collection);
+        $forOtherConnections = $partitions->get(1, new Collection);
 
         $this->committedTransactions = $forOtherConnections->values();
         $this->deferredCommitCallbacks = $this->deferredCommitCallbacks->merge($forThisConnection)->values();
@@ -120,10 +123,13 @@ final class DeferredDatabaseTransactionsManager extends DatabaseTransactionsMana
 
     protected function removeCommittedTransactionsThatAreChildrenOf(DatabaseTransactionRecord $transaction): void
     {
-        [$removedTransactions, $this->committedTransactions] = $this->committedTransactions->partition(
+        $partitions = $this->committedTransactions->partition(
             fn (DatabaseTransactionRecord $committed): bool => $committed->connection === $transaction->connection
                 && $committed->parent === $transaction
         );
+
+        $removedTransactions = $partitions->get(0, new Collection);
+        $this->committedTransactions = $partitions->get(1, new Collection);
 
         $removedTransactions->each(
             fn (DatabaseTransactionRecord $committed) => $this->removeCommittedTransactionsThatAreChildrenOf($committed)

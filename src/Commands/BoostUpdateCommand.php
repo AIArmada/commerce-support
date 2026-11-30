@@ -59,7 +59,14 @@ final class BoostUpdateCommand extends Command
         );
 
         // Read config from actual project root
-        $config = json_decode(file_get_contents($configPath), true);
+        $contents = file_get_contents($configPath);
+        if ($contents === false) {
+            $this->components->error('Unable to read boost.json.');
+
+            return self::FAILURE;
+        }
+
+        $config = json_decode($contents, true);
 
         if (json_last_error() !== JSON_ERROR_NONE) {
             $this->components->error('Invalid boost.json file.');

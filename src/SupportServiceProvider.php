@@ -126,27 +126,27 @@ final class SupportServiceProvider extends PackageServiceProvider
         };
 
         if (class_exists(RequestReceived::class)) {
-            $this->app['events']->listen(RequestReceived::class, $flush);
+            $this->app->make('events')->listen(RequestReceived::class, $flush);
         }
 
         if (class_exists(RequestTerminated::class)) {
-            $this->app['events']->listen(RequestTerminated::class, $flush);
+            $this->app->make('events')->listen(RequestTerminated::class, $flush);
         }
 
         if (class_exists(TaskReceived::class)) {
-            $this->app['events']->listen(TaskReceived::class, $flush);
+            $this->app->make('events')->listen(TaskReceived::class, $flush);
         }
 
         if (class_exists(TaskTerminated::class)) {
-            $this->app['events']->listen(TaskTerminated::class, $flush);
+            $this->app->make('events')->listen(TaskTerminated::class, $flush);
         }
 
         if (class_exists(TickReceived::class)) {
-            $this->app['events']->listen(TickReceived::class, $flush);
+            $this->app->make('events')->listen(TickReceived::class, $flush);
         }
 
         if (class_exists(TickTerminated::class)) {
-            $this->app['events']->listen(TickTerminated::class, $flush);
+            $this->app->make('events')->listen(TickTerminated::class, $flush);
         }
     }
 

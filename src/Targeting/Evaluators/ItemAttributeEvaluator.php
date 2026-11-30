@@ -87,15 +87,15 @@ class ItemAttributeEvaluator implements TargetingRuleEvaluator
 
     private function getItemAttribute(mixed $item, string $attribute): mixed
     {
-        if (method_exists($item, 'getAttribute')) {
+        if (is_object($item) && method_exists($item, 'getAttribute')) {
             $value = $item->getAttribute($attribute);
             if ($value !== null) {
                 return $value;
             }
         }
 
-        if (property_exists($item, 'attributes') && isset($item->attributes)) {
-            if (method_exists($item->attributes, 'get')) {
+        if (is_object($item) && property_exists($item, 'attributes') && isset($item->attributes)) {
+            if (is_object($item->attributes) && method_exists($item->attributes, 'get')) {
                 return $item->attributes->get($attribute);
             }
             if (is_array($item->attributes)) {

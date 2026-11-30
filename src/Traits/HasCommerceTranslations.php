@@ -30,7 +30,9 @@ trait HasCommerceTranslations
             return $translations[$fallback];
         }
 
-        return $translations[array_key_first($translations)] ?? null;
+        $firstLocale = array_key_first($translations);
+
+        return $firstLocale === null ? null : $translations[$firstLocale];
     }
 
     /**

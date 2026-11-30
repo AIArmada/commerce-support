@@ -246,7 +246,7 @@ final class OwnerContext
             throw new InvalidArgumentException('Owner type and owner id must both be present or both be null.');
         }
 
-        if ($ownerType === null && $ownerId === null) {
+        if ($ownerType === null || $ownerId === null) {
             return null;
         }
 

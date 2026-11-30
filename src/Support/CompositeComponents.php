@@ -23,7 +23,7 @@ use InvalidArgumentException;
  *     tracks_inventory: bool,
  *     unit_price?: int,
  *     metadata?: array<string, mixed>,
- *     composition_path?: list<array{product_id: string, component_id: string, quantity: positive-int, unit_price?: int, metadata?: array<string, mixed>}>
+ *     composition_path?: list<array{product_id: string|null, component_id: string, quantity: positive-int, variant_id?: string, buyable_type?: string, buyable_id?: string, unit_price?: int, metadata?: array<string, mixed>}>
  * }
  */
 final class CompositeComponents
@@ -112,11 +112,11 @@ final class CompositeComponents
                 $component['buyable_id'] = $buyableId;
             }
 
-            if (array_key_exists('unit_price', $entry)) {
+            if ($unitPrice !== null) {
                 $component['unit_price'] = $unitPrice;
             }
 
-            if (array_key_exists('metadata', $entry)) {
+            if ($metadata !== null) {
                 $component['metadata'] = $metadata;
             }
 
@@ -149,11 +149,11 @@ final class CompositeComponents
                         $normalized['buyable_id'] = $step['buyable_id'];
                     }
 
-                    if (array_key_exists('unit_price', $step)) {
+                    if (isset($step['unit_price'])) {
                         $normalized['unit_price'] = $step['unit_price'];
                     }
 
-                    if (array_key_exists('metadata', $step)) {
+                    if (isset($step['metadata'])) {
                         $normalized['metadata'] = $step['metadata'];
                     }
 

@@ -27,6 +27,7 @@ final class LikeSearch
      * predicates; SQL Server-compatible paths keep the same escape fragment.
      *
      * @param  EloquentBuilder<*>|QueryBuilder|ConnectionInterface  $source
+     * @return literal-string
      */
     public static function escapeClause(EloquentBuilder | QueryBuilder | ConnectionInterface $source): string
     {
@@ -72,10 +73,7 @@ final class LikeSearch
             ? 'ILIKE'
             : 'LIKE';
 
-        $wrapped = $query->getGrammar()->wrap($column);
-        $escape = self::escapeClause($query);
-
-        $query->whereRaw("{$wrapped} {$operator} ? {$escape}", [$pattern], $boolean);
+        $query->whereRaw(new IdentifierExpression("%s {$operator} ? " . self::escapeClause($query), [$column]), [$pattern], $boolean);
 
         return $query;
     }

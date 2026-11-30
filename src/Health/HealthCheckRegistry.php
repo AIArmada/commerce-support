@@ -15,7 +15,7 @@ final class HealthCheckRegistry
     /** @var array<int, Check> */
     private array $checks = [];
 
-    /** @var list<class-string<HasHealthCheck>> */
+    /** @var list<string> */
     private array $providers = [];
 
     public function __construct(

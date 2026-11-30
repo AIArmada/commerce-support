@@ -6,7 +6,6 @@ namespace AIArmada\CommerceSupport\Persistence;
 
 use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
 use AIArmada\CommerceSupport\Support\OwnerScopeKey;
-use DateInterval;
 use DateTimeInterface;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
@@ -84,7 +83,7 @@ final class OwnerFilesystem
     {
         $fullPath = self::path($owner, $relativePath);
 
-        if (! self::disk()->exists($fullPath)) {
+        if (self::disk()->exists($fullPath) === false) {
             return $default;
         }
 
@@ -116,7 +115,7 @@ final class OwnerFilesystem
     {
         $fullPath = self::path($owner, $relativePath);
 
-        if (! self::disk()->exists($fullPath)) {
+        if (self::disk()->exists($fullPath) === false) {
             return null;
         }
 
@@ -125,14 +124,12 @@ final class OwnerFilesystem
 
     /**
      * Get the temporary URL for an owner-scoped file (if driver supports it).
-     *
-     * @param  DateTimeInterface|DateInterval|int  $expiration
      */
-    public static function temporaryUrl(Model | OwnerScopeIdentifiable | null $owner, string $relativePath, $expiration): ?string
+    public static function temporaryUrl(Model | OwnerScopeIdentifiable | null $owner, string $relativePath, DateTimeInterface $expiration): ?string
     {
         $fullPath = self::path($owner, $relativePath);
 
-        if (! self::disk()->exists($fullPath)) {
+        if (self::disk()->exists($fullPath) === false) {
             return null;
         }
 
@@ -186,10 +183,12 @@ final class OwnerFilesystem
 
         $decoded = $relativePath;
 
-        for ($i = 0; $i < 3; $i++) {
+        foreach ([1, 2, 3] as $attempt) {
             $next = rawurldecode($decoded);
 
-            if ($next === $decoded) {
+            if ($next === $decoded || $attempt === 3) {
+                $decoded = $next;
+
                 break;
             }
 

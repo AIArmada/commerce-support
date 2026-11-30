@@ -14,6 +14,7 @@ use Filament\Resources\Resource;
 use Filament\Resources\ResourceConfiguration;
 use Filament\Support\Contracts\HasIcon;
 use Filament\Support\Contracts\HasLabel;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -144,12 +145,16 @@ final class CommerceNavigation
             return [];
         }
 
+        if ($panel === null) {
+            return [];
+        }
+
         $components = [];
 
         $add = static function (mixed $component) use (&$components): void {
             $class = is_string($component) ? $component : (is_object($component) ? get_class($component) : null);
 
-            if (is_string($class) && $class !== '') {
+            if (is_string($class) && class_exists($class)) {
                 $components[$class] = true;
             }
         };
@@ -214,6 +219,11 @@ final class CommerceNavigation
         }
 
         $panel = Filament::getCurrentOrDefaultPanel();
+
+        if ($panel === null) {
+            return new NavigationBuilder;
+        }
+
         $registeredGroups = [
             ...$panel->getNavigationGroups(),
             ...self::groups(),
@@ -249,15 +259,17 @@ final class CommerceNavigation
         }
 
         $item->visible($item->isVisible() && self::visible($component));
-        $item->label(self::label($component, $item->getLabel()));
+        $label = $item->getLabel();
+        $item->label(self::label($component, $label instanceof Htmlable ? null : $label) ?? $label);
 
         $effectiveGroup = self::group($component, $item->getGroup());
         $item->group($effectiveGroup);
 
         // If the item's group is hidden, hide the item too so the entire
         // group (header + all its items) disappears from the sidebar.
-        if ($effectiveGroup !== null && $effectiveGroup !== '') {
-            $groupConfig = self::navigationConfig("groups.{$effectiveGroup}", []);
+        $groupKey = $effectiveGroup instanceof UnitEnum ? $effectiveGroup->name : $effectiveGroup;
+        if ($groupKey !== null && $groupKey !== '') {
+            $groupConfig = self::navigationConfig("groups.{$groupKey}", []);
             if (is_array($groupConfig) && ! empty($groupConfig['hidden'])) {
                 $item->visible(false);
             }
@@ -365,7 +377,7 @@ final class CommerceNavigation
     }
 
     /**
-     * @param  array<int, class-string<Page>>  $pages
+     * @param  array<class-string>  $pages
      * @return array<int, NavigationItem>
      */
     private static function pageNavigationItems(array $pages): array
@@ -373,6 +385,10 @@ final class CommerceNavigation
         $items = [];
 
         foreach ($pages as $page) {
+            if (! is_a($page, Page::class, true)) {
+                continue;
+            }
+
             if (filled($page::getCluster())) {
                 continue;
             }
@@ -422,7 +438,7 @@ final class CommerceNavigation
     }
 
     /**
-     * @param  array<int, class-string<resource>>  $resources
+     * @param  array<class-string>  $resources
      * @return array<int, NavigationItem>
      */
     private static function resourceNavigationItems(array $resources): array
@@ -430,6 +446,10 @@ final class CommerceNavigation
         $items = [];
 
         foreach ($resources as $resource) {
+            if (! is_a($resource, Resource::class, true)) {
+                continue;
+            }
+
             if (filled($resource::getCluster())) {
                 continue;
             }
@@ -497,7 +517,7 @@ final class CommerceNavigation
                 $parentItems = $itemGroup->groupBy(static fn (NavigationItem $item): string => $item->getParentItem() ?? '');
 
                 $groupItems = $parentItems->get('', collect())
-                    ->keyBy(static fn (NavigationItem $item): string => $item->getLabel());
+                    ->keyBy(static fn (NavigationItem $item): string => $item->getLabel() instanceof Htmlable ? $item->getLabel()->toHtml() : (string) $item->getLabel());
 
                 $parentItems->except([''])->each(function (Collection $parentItemItems, string $parentItemLabel) use ($groupItems): void {
                     if (! $groupItems->has($parentItemLabel)) {
