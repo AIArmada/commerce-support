@@ -6,9 +6,25 @@ namespace AIArmada\CommerceSupport\Support;
 
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
 use AIArmada\CommerceSupport\Data\RecordReference;
+use Illuminate\Database\Eloquent\Model;
 
 final class OwnerScopeConfigFactory
 {
+    /**
+     * @param  class-string<Model>  $modelClass
+     */
+    public static function forModelClass(string $modelClass): OwnerScopeConfig
+    {
+        if (method_exists($modelClass, 'ownerScopeConfig')) {
+            /** @var OwnerScopeConfig $config */
+            $config = $modelClass::ownerScopeConfig();
+
+            return $config;
+        }
+
+        return new OwnerScopeConfig(enabled: true);
+    }
+
     public static function fromConfig(
         string $configKey,
         bool $enabledDefault = false,

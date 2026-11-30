@@ -83,7 +83,7 @@ class CommerceHealthWidget extends Widget
 
         $results = [];
 
-        foreach ($stored?->storedCheckResults ?? [] as $checkResult) {
+        foreach ($stored->storedCheckResults ?? [] as $checkResult) {
             $results[] = [
                 'name' => $checkResult->name,
                 'label' => $checkResult->label !== '' ? $checkResult->label : $this->formatCheckName($checkResult->name),

@@ -82,6 +82,7 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
         return $errors;
     }
 
+    /** @param array<string, mixed> $rule */
     private function getQuantity(array $rule, TargetingContextInterface $context): int
     {
         // Single product

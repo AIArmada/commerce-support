@@ -22,9 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $quiet_hours_end
  * @property string $digest_frequency
  * @property string|null $digest_delivery_time
- * @property array|null $channels_ordering
- * @property array|null $fallback_channels
- * @property array|null $meta
+ * @property array<string>|null $channels_ordering
+ * @property array<string>|null $fallback_channels
+ * @property array<array-key, mixed>|null $meta
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Model|Eloquent $user

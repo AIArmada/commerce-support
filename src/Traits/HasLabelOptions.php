@@ -6,6 +6,7 @@ namespace AIArmada\CommerceSupport\Traits;
 
 trait HasLabelOptions
 {
+    /** @return array<string, string> */
     public static function options(): array
     {
         $options = [];

@@ -10,6 +10,7 @@ use RuntimeException;
 
 final readonly class SeedLanguagesAction
 {
+    /** @return array{created: int, updated: int, skipped: int} */
     public function execute(): array
     {
         $languages = require dirname(__DIR__, 4) . '/resources/data/languages.php';

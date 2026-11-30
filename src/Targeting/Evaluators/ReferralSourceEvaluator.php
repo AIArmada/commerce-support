@@ -117,6 +117,7 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
         return [];
     }
 
+    /** @param string|array<string> $expected */
     private function matchesValue(?string $actual, string | array $expected): bool
     {
         if ($actual === null) {
@@ -132,6 +133,7 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
         return $actual === mb_strtolower($expected);
     }
 
+    /** @param string|array<string> $domains */
     private function matchesReferrerDomain(?string $referrer, string | array $domains): bool
     {
         if ($referrer === null) {

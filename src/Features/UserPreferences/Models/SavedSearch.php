@@ -18,9 +18,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $searchable_type
  * @property string|null $searchable_id
  * @property string $name
- * @property array|null $query
- * @property array|null $filters
- * @property array|null $meta
+ * @property array<array-key, mixed>|null $query
+ * @property array<array-key, mixed>|null $filters
+ * @property array<array-key, mixed>|null $meta
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Model|Eloquent $user

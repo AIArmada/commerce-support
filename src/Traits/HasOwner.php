@@ -8,6 +8,7 @@ use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -30,17 +31,7 @@ trait HasOwner
 {
     protected static function resolveOwnerScopeConfig(): OwnerScopeConfig
     {
-        if (method_exists(static::class, 'ownerScopeConfig')) {
-            return static::ownerScopeConfig();
-        }
-
-        return new OwnerScopeConfig(
-            enabled: true,
-            includeGlobal: false,
-            owner: null,
-            ownerTypeColumn: 'owner_type',
-            ownerIdColumn: 'owner_id',
-        );
+        return OwnerScopeConfigFactory::forModelClass(static::class);
     }
 
     protected static function bootHasOwner(): void

@@ -294,7 +294,7 @@ readonly class TargetingContext implements TargetingContextInterface
     }
 
     /**
-     * Check if user has any of the specified segments.
+     * @param  array<string>  $segments
      */
     public function hasAnyUserSegment(array $segments): bool
     {

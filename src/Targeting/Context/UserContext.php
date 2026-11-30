@@ -36,7 +36,7 @@ readonly class UserContext
     ) {}
 
     /**
-     * Create context from a user model.
+     * @param  array<string, mixed>  $metadata
      */
     public static function fromUser(?Model $user, array $metadata = []): self
     {
@@ -74,11 +74,13 @@ readonly class UserContext
         return in_array($segment, $this->segments, true);
     }
 
+    /** @param array<string> $segments */
     public function hasAnySegment(array $segments): bool
     {
         return ! empty(array_intersect($this->segments, $segments));
     }
 
+    /** @param array<string> $segments */
     public function hasAllSegments(array $segments): bool
     {
         return empty(array_diff($segments, $this->segments));
@@ -111,6 +113,7 @@ readonly class UserContext
         return [];
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractIsFirstPurchase(Model $user, array $metadata, int $orderCount): bool
     {
         if (isset($metadata['is_first_purchase'])) {
@@ -134,6 +137,7 @@ readonly class UserContext
         return false;
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractLifetimeValue(Model $user, array $metadata): int
     {
         if (isset($metadata['clv'])) {

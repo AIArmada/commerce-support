@@ -50,15 +50,6 @@ final class OwnerScope implements Scope
             return $this->config;
         }
 
-        $modelClass = $model::class;
-
-        if (method_exists($modelClass, 'ownerScopeConfig')) {
-            /** @var OwnerScopeConfig $config */
-            $config = $modelClass::ownerScopeConfig();
-
-            return $config;
-        }
-
-        return new OwnerScopeConfig(enabled: true);
+        return OwnerScopeConfigFactory::forModelClass($model::class);
     }
 }

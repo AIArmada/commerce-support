@@ -47,7 +47,7 @@ readonly class EnvironmentContext
     ) {}
 
     /**
-     * Create context from HTTP request.
+     * @param  array<string, mixed>  $metadata
      */
     public static function fromRequest(?Request $request, array $metadata = []): self
     {
@@ -106,6 +106,7 @@ readonly class EnvironmentContext
             && mb_strtoupper($this->country) === mb_strtoupper($country);
     }
 
+    /** @param array<string> $countries */
     public function isFromAnyCountry(array $countries): bool
     {
         if ($this->country === null) {
@@ -142,6 +143,7 @@ readonly class EnvironmentContext
         return $this->metadata[$key] ?? $default;
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractChannel(Request $request, array $metadata): string
     {
         if (isset($metadata['channel'])) {
@@ -160,6 +162,7 @@ readonly class EnvironmentContext
         return 'web';
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractDevice(Request $request, array $metadata): string
     {
         if (isset($metadata['device'])) {
@@ -179,6 +182,7 @@ readonly class EnvironmentContext
         return 'desktop';
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractCountry(Request $request, array $metadata): ?string
     {
         if (isset($metadata['country'])) {
@@ -198,6 +202,7 @@ readonly class EnvironmentContext
         return null;
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractRegion(Request $request, array $metadata): ?string
     {
         if (isset($metadata['region'])) {
@@ -217,6 +222,7 @@ readonly class EnvironmentContext
         return null;
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractCity(Request $request, array $metadata): ?string
     {
         if (isset($metadata['city'])) {
@@ -236,6 +242,7 @@ readonly class EnvironmentContext
         return null;
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractTimezone(Request $request, array $metadata): string
     {
         if (isset($metadata['timezone'])) {
@@ -252,6 +259,7 @@ readonly class EnvironmentContext
         return config('app.timezone', 'UTC');
     }
 
+    /** @param array<string, mixed> $metadata */
     private static function extractReferrer(Request $request, array $metadata): ?string
     {
         if (isset($metadata['referrer'])) {

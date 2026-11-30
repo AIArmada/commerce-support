@@ -43,6 +43,7 @@ trait HasLanguages
         $this->save();
     }
 
+    /** @param array<string> $codes */
     public function syncLanguages(array $codes): void
     {
         $this->languages = array_values(array_unique($codes));

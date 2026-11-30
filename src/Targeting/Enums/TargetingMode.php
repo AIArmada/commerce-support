@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Targeting\Enums;
 
-/**
- * Targeting evaluation modes.
- */
 enum TargetingMode: string
 {
     case All = 'all';
     case Any = 'any';
     case Custom = 'custom';
 
-    /**
-     * Get human-readable label.
-     */
     public function label(): string
     {
         return match ($this) {
@@ -25,9 +19,6 @@ enum TargetingMode: string
         };
     }
 
-    /**
-     * Get description.
-     */
     public function description(): string
     {
         return match ($this) {

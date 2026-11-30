@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
-use Illuminate\Foundation\Application;
+use Illuminate\Contracts\Foundation\Application;
 
 final class SettingsMigrationPath
 {
@@ -15,7 +15,7 @@ final class SettingsMigrationPath
         }
 
         $append = static function () use ($app, $path): void {
-            $paths = $app['config']->get('settings.migrations_paths', []);
+            $paths = $app->make('config')->get('settings.migrations_paths', []);
 
             if (! is_array($paths)) {
                 $paths = [];
@@ -27,7 +27,7 @@ final class SettingsMigrationPath
 
             $paths[] = $path;
 
-            $app['config']->set('settings.migrations_paths', $paths);
+            $app->make('config')->set('settings.migrations_paths', $paths);
         };
 
         if ($app->isBooted()) {
