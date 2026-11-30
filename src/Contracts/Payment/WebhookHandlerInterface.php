@@ -18,7 +18,6 @@ interface WebhookHandlerInterface
     /**
      * Verify the webhook signature/authenticity.
      *
-     *
      * @throws RuntimeException If verification fails
      */
     public function verifyWebhook(WebhookRequestData $request): bool;
@@ -42,4 +41,11 @@ interface WebhookHandlerInterface
      * Get the payment intent from the webhook if applicable.
      */
     public function getPaymentFromWebhook(WebhookRequestData $request): ?PaymentIntentInterface;
+
+    /**
+     * Get the HTTP header names required for signature verification and persistence.
+     *
+     * @return array<int, string>
+     */
+    public function getSignatureHeaders(): array;
 }

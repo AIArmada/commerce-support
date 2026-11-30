@@ -13,6 +13,7 @@ final readonly class WebhookPayload
 {
     /**
      * @param  array<string, mixed>  $rawData
+     * @param  array<string, mixed>  $metadata
      */
     public function __construct(
         public string $eventType,
@@ -22,6 +23,10 @@ final readonly class WebhookPayload
         public string $gatewayName,
         public DateTimeInterface $occurredAt,
         public array $rawData = [],
+        public ?int $amount = null,
+        public ?string $currency = null,
+        public ?string $eventId = null,
+        public array $metadata = [],
     ) {}
 
     /**
