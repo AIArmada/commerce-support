@@ -47,6 +47,10 @@ return [
     */
     'owner' => [
         'enabled' => env('COMMERCE_OWNER_ENABLED', false),
+        'include_global' => env('COMMERCE_OWNER_INCLUDE_GLOBAL', false),
+        'auto_assign_on_create' => env('COMMERCE_OWNER_AUTO_ASSIGN_ON_CREATE', true),
+        'owner_type_column' => env('COMMERCE_OWNER_TYPE_COLUMN', 'owner_type'),
+        'owner_id_column' => env('COMMERCE_OWNER_ID_COLUMN', 'owner_id'),
         'resolver' => env('COMMERCE_OWNER_RESOLVER', NullOwnerResolver::class),
         'team_type' => env('COMMERCE_OWNER_TEAM_TYPE'),
     ],

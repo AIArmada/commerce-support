@@ -8,6 +8,7 @@ use AIArmada\CommerceSupport\Data\RecordReference;
 use AIArmada\CommerceSupport\Features\SignedDownloads\Actions\IssueSignedDownload;
 use AIArmada\CommerceSupport\Features\SignedDownloads\Api\SignedDownloadApi;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use DateInterval;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Cache;
@@ -104,7 +105,7 @@ final readonly class SignedDownloadService implements SignedDownloadApi
                 return false;
             }
 
-            return ! config('commerce-support.owner.enabled', false) || OwnerContext::isExplicitGlobal();
+            return ! OwnerScopeConfigFactory::fromGlobal()->enabled || OwnerContext::isExplicitGlobal();
         }
 
         if ($owner === null || $expectedOwnerType === null || $expectedOwnerId === null) {

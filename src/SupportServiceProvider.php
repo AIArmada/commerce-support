@@ -20,6 +20,7 @@ use AIArmada\CommerceSupport\Support\LoggableModelRegistry;
 use AIArmada\CommerceSupport\Support\NullOwnerResolver;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerModelLookup;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use AIArmada\CommerceSupport\Support\Payment\ActorPaymentSubjectDriver;
 use AIArmada\CommerceSupport\Support\Payment\GuestPaymentSubjectDriver;
@@ -375,7 +376,7 @@ final class SupportServiceProvider extends PackageServiceProvider
      */
     private function ensureOwnerResolverIsConfiguredWhenOwnerModeEnabled(): void
     {
-        $ownerModeEnabled = (bool) config('commerce-support.owner.enabled', false);
+        $ownerModeEnabled = OwnerScopeConfigFactory::fromGlobal()->enabled;
 
         if (! $ownerModeEnabled) {
             return;

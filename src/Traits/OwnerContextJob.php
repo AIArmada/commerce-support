@@ -7,6 +7,7 @@ namespace AIArmada\CommerceSupport\Traits;
 use AIArmada\CommerceSupport\Data\OwnerJobContext;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerJobContextMapper;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use Illuminate\Queue\SerializesModels;
 use RuntimeException;
 
@@ -38,7 +39,7 @@ trait OwnerContextJob
         $owner = OwnerJobContextMapper::resolve($ownerContext);
 
         if ($owner === null) {
-            if (config('commerce-support.owner.enabled', false)) {
+            if (OwnerScopeConfigFactory::fromGlobal()->enabled) {
                 throw new RuntimeException(
                     sprintf(
                         '%s requires an owner context (ownerType + ownerId). Ensure the job payload includes owner data or an explicit global owner context.',

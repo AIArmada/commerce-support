@@ -264,7 +264,7 @@ final class OwnerUiScope
         }
 
         if ($modelClass !== null && (method_exists($modelClass, 'scopeForOwner') || method_exists($modelClass, 'scopeGlobalOnly'))) {
-            return new OwnerScopeConfig(enabled: true);
+            return OwnerScopeConfigFactory::forModelClass($modelClass);
         }
 
         throw new InvalidArgumentException(sprintf(
@@ -284,6 +284,7 @@ final class OwnerUiScope
         return $query->whereRaw('1 = 0');
     }
 
+    /** @return class-string<Model>|null */
     private static function modelClass(string | Model | Builder $subject): ?string
     {
         if ($subject instanceof Builder) {

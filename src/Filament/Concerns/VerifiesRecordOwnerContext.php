@@ -9,6 +9,7 @@ use AIArmada\CommerceSupport\Exceptions\NoCurrentOwnerException;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use Illuminate\Database\Eloquent\Model;
@@ -199,8 +200,7 @@ trait VerifiesRecordOwnerContext
 
     /**
      * Resolve the model's owner scope config, or null when the model is not
-     * owner-scoped. Models without `ownerScopeConfig()` fall back to the same
-     * enabled-by-default contract `HasOwner` boots with.
+     * owner-scoped.
      */
     private static function ownerScopeConfigForRecord(Model $record): ?OwnerScopeConfig
     {
@@ -212,18 +212,11 @@ trait VerifiesRecordOwnerContext
     }
 
     /**
-     * @param  class-string  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
     private static function ownerScopeConfigForModelClass(string $modelClass): OwnerScopeConfig
     {
-        if (! method_exists($modelClass, 'ownerScopeConfig')) {
-            return new OwnerScopeConfig(enabled: true);
-        }
-
-        /** @var OwnerScopeConfig $config */
-        $config = $modelClass::ownerScopeConfig();
-
-        return $config;
+        return OwnerScopeConfigFactory::forModelClass($modelClass);
     }
 
     /**

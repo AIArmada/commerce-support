@@ -61,8 +61,12 @@ return [
     |--------------------------------------------------------------------------
     */
     'owner' => [
-        // Global safety switch for owner resolver enforcement
+        // Global owner scope defaults and resolver enforcement
         'enabled' => env('COMMERCE_OWNER_ENABLED', false),
+        'include_global' => env('COMMERCE_OWNER_INCLUDE_GLOBAL', false),
+        'auto_assign_on_create' => env('COMMERCE_OWNER_AUTO_ASSIGN_ON_CREATE', true),
+        'owner_type_column' => env('COMMERCE_OWNER_TYPE_COLUMN', 'owner_type'),
+        'owner_id_column' => env('COMMERCE_OWNER_ID_COLUMN', 'owner_id'),
 
         // Class implementing OwnerResolverInterface
         'resolver' => env('COMMERCE_OWNER_RESOLVER', NullOwnerResolver::class),
@@ -160,7 +164,7 @@ migrations.
 
 #### `enabled`
 
-Global safety switch for owner-aware applications.
+Global default for owner scoping across the monorepo.
 
 **Default:** `false`
 
@@ -174,7 +178,17 @@ When `true`, Commerce Support fails closed during boot if `OwnerResolverInterfac
 ],
 ```
 
-This is not a replacement for package-level owner flags such as `cart.owner.enabled` or `products.features.owner.enabled`; those flags decide whether individual package models apply owner scopes.
+Each setting is resolved independently: explicit model override, non-null package `owner` setting, non-null global `commerce-support.owner` setting, then the corresponding `OwnerScopeConfig::DEFAULT_*` constant. Explicit `false` is never treated as missing.
+
+| Setting | System default |
+| --- | --- |
+| `enabled` | `false` |
+| `include_global` | `false` |
+| `auto_assign_on_create` | `true` |
+| `owner_type_column` | `owner_type` |
+| `owner_id_column` | `owner_id` |
+
+Use `OwnerScopeConfigFactory::fromConfig('products.owner')` or the model's `ownerScopeConfig()` rather than reading individual config keys directly. The configured column names must match the actual database schema.
 
 #### `team_type`
 
@@ -362,7 +376,11 @@ Supported item keys are `visible`, `hidden`, `group`, `parent_item`, and `sort`.
 | `COMMERCE_SUPPORT_TABLE_TIMEZONES` | `timezones` | Shared timezone reference table |
 | `COMMERCE_DEFAULT_CURRENCY` | `MYR` | Default currency code used by `MoneyNormalizer::format()`, `FormatsMoney`, and `currency_symbol()` |
 | `COMMERCE_EXCHANGE_RATE_BASE` | `USD` | Reporting base currency for static exchange rates |
-| `COMMERCE_OWNER_ENABLED` | `false` | Fail closed unless a concrete owner resolver is configured |
+| `COMMERCE_OWNER_ENABLED` | `false` | Global owner scope default; requires a concrete owner resolver when enabled |
+| `COMMERCE_OWNER_INCLUDE_GLOBAL` | `false` | Include global records by default |
+| `COMMERCE_OWNER_AUTO_ASSIGN_ON_CREATE` | `true` | Automatically assign the current owner |
+| `COMMERCE_OWNER_TYPE_COLUMN` | `owner_type` | Default owner type column |
+| `COMMERCE_OWNER_ID_COLUMN` | `owner_id` | Default owner ID column |
 | `COMMERCE_OWNER_RESOLVER` | `NullOwnerResolver::class` | Owner resolver class |
 | `COMMERCE_OWNER_TEAM_TYPE` | `null` | Optional owner team morph class |
 | `COMMERCE_TARGETING_TRUST_PROXY_HEADERS` | `false` | Allow proxy/CDN headers to steer targeting resolution |
@@ -396,9 +414,9 @@ Each commerce package can define its own owner scope configuration:
 ```php
 // In package config (e.g., config/cart.php)
 'owner' => [
-    'enabled' => env('CART_OWNER_ENABLED', false),
-    'include_global' => env('CART_OWNER_INCLUDE_GLOBAL', false),
-    'auto_assign_on_create' => env('CART_OWNER_AUTO_ASSIGN_ON_CREATE', true),
+    'enabled' => env('CART_OWNER_ENABLED'),
+    'include_global' => env('CART_OWNER_INCLUDE_GLOBAL'),
+    'auto_assign_on_create' => env('CART_OWNER_AUTO_ASSIGN_ON_CREATE'),
 ],
 ```
 
@@ -413,7 +431,7 @@ class CartModel extends Model
     use HasOwner, HasOwnerScopeConfig;
 
     protected static string $ownerScopeConfigKey = 'cart.owner';
-    protected static bool $ownerScopeEnabledByDefault = false;
-    protected static bool $ownerScopeIncludeGlobalByDefault = false;
+    protected static ?bool $ownerScopeEnabled = null;
+    protected static ?bool $ownerScopeIncludeGlobal = null;
 }
 ```

@@ -6,26 +6,22 @@ namespace AIArmada\CommerceSupport\Traits;
 
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
-use ReflectionClass;
+use ReflectionProperty;
 
 trait HasOwnerScopeConfig
 {
-    private static function readOptionalStaticProperty(string $property, mixed $default): mixed
+    private static function readOptionalStaticProperty(string $property): mixed
     {
-        if (! property_exists(static::class, $property)) {
-            return $default;
-        }
+        /** @var array<class-string, array<string, ReflectionProperty | false>> $properties */
+        static $properties = [];
 
-        $reflection = new ReflectionClass(static::class);
+        $class = static::class;
+        $reflectedProperty = $properties[$class][$property] ??= property_exists($class, $property)
+            ? new ReflectionProperty($class, $property)
+            : false;
 
-        if (! $reflection->hasProperty($property)) {
-            return $default;
-        }
-
-        $reflectedProperty = $reflection->getProperty($property);
-
-        if (! $reflectedProperty->isStatic()) {
-            return $default;
+        if ($reflectedProperty === false || ! $reflectedProperty->isStatic() || ! $reflectedProperty->isInitialized()) {
+            return null;
         }
 
         return $reflectedProperty->getValue();
@@ -33,32 +29,20 @@ trait HasOwnerScopeConfig
 
     public static function ownerScopeConfig(): OwnerScopeConfig
     {
-        $key = (string) self::readOptionalStaticProperty('ownerScopeConfigKey', '');
-        $enabledByDefault = (bool) self::readOptionalStaticProperty('ownerScopeEnabledByDefault', false);
-        $includeGlobalByDefault = (bool) self::readOptionalStaticProperty('ownerScopeIncludeGlobalByDefault', false);
-        $autoAssignOnCreateByDefault = (bool) self::readOptionalStaticProperty('ownerScopeAutoAssignOnCreateByDefault', true);
-        $ownerTypeColumn = (string) self::readOptionalStaticProperty('ownerScopeOwnerTypeColumn', 'owner_type');
-        $ownerIdColumn = (string) self::readOptionalStaticProperty('ownerScopeOwnerIdColumn', 'owner_id');
-
-        if ($key === '') {
-            return new OwnerScopeConfig(
-                enabled: false,
-                includeGlobal: false,
-                owner: null,
-                ownerTypeColumn: $ownerTypeColumn,
-                ownerIdColumn: $ownerIdColumn,
-                autoAssignOnCreate: $autoAssignOnCreateByDefault,
-            );
-        }
+        $key = self::readOptionalStaticProperty('ownerScopeConfigKey');
+        $enabled = self::readOptionalStaticProperty('ownerScopeEnabled');
+        $includeGlobal = self::readOptionalStaticProperty('ownerScopeIncludeGlobal');
+        $autoAssignOnCreate = self::readOptionalStaticProperty('ownerScopeAutoAssignOnCreate');
+        $ownerTypeColumn = self::readOptionalStaticProperty('ownerScopeOwnerTypeColumn');
+        $ownerIdColumn = self::readOptionalStaticProperty('ownerScopeOwnerIdColumn');
 
         return OwnerScopeConfigFactory::fromConfig(
-            $key,
-            $enabledByDefault,
-            $includeGlobalByDefault,
-            null,
-            $ownerTypeColumn,
-            $ownerIdColumn,
-            $autoAssignOnCreateByDefault,
+            configKey: is_string($key) && $key !== '' ? $key : null,
+            enabled: is_bool($enabled) ? $enabled : null,
+            includeGlobal: is_bool($includeGlobal) ? $includeGlobal : null,
+            ownerTypeColumn: is_string($ownerTypeColumn) ? $ownerTypeColumn : null,
+            ownerIdColumn: is_string($ownerIdColumn) ? $ownerIdColumn : null,
+            autoAssignOnCreate: is_bool($autoAssignOnCreate) ? $autoAssignOnCreate : null,
         );
     }
 }

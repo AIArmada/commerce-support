@@ -103,7 +103,7 @@ final class OwnerScopedIds
         }
 
         if (method_exists($modelClass, 'scopeForOwner') || method_exists($modelClass, 'scopeGlobalOnly')) {
-            return new OwnerScopeConfig(enabled: true);
+            return OwnerScopeConfigFactory::forModelClass($modelClass);
         }
 
         return new OwnerScopeConfig(enabled: false);

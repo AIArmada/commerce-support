@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Support\OwnerTuple;
 
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 final readonly class OwnerTupleColumns
 {
     public function __construct(
-        public string $ownerTypeColumn = 'owner_type',
-        public string $ownerIdColumn = 'owner_id',
+        public string $ownerTypeColumn = OwnerScopeConfig::DEFAULT_OWNER_TYPE_COLUMN,
+        public string $ownerIdColumn = OwnerScopeConfig::DEFAULT_OWNER_ID_COLUMN,
     ) {
         if ($this->ownerTypeColumn === '' || $this->ownerIdColumn === '') {
             throw new InvalidArgumentException('Owner tuple column names must not be empty.');
@@ -19,33 +21,20 @@ final readonly class OwnerTupleColumns
     }
 
     /**
-     * @param  class-string  $modelClass
+     * @param  class-string<Model>  $modelClass
      */
     public static function forModelClass(string $modelClass): self
     {
-        if (! method_exists($modelClass, 'ownerScopeConfig')) {
-            return new self;
-        }
-
-        /** @var OwnerScopeConfig $config */
-        $config = $modelClass::ownerScopeConfig();
-
-        return new self(
-            ownerTypeColumn: $config->ownerTypeColumn,
-            ownerIdColumn: $config->ownerIdColumn,
-        );
+        return self::fromScopeConfig(OwnerScopeConfigFactory::forModelClass($modelClass));
     }
 
     public static function forConfigKey(string $configKey): self
     {
-        return new self(
-            ownerTypeColumn: (string) config($configKey . '.owner_type_column', 'owner_type'),
-            ownerIdColumn: (string) config($configKey . '.owner_id_column', 'owner_id'),
-        );
+        return self::fromScopeConfig(OwnerScopeConfigFactory::fromConfig($configKey));
     }
 
     /**
-     * @param  class-string|null  $modelClass
+     * @param  class-string<Model>|null  $modelClass
      */
     public static function forModelClassOrConfigKey(?string $modelClass = null, ?string $configKey = null): self
     {
@@ -53,10 +42,14 @@ final readonly class OwnerTupleColumns
             return self::forModelClass($modelClass);
         }
 
-        if ($configKey !== null && $configKey !== '') {
-            return self::forConfigKey($configKey);
-        }
+        return self::fromScopeConfig(OwnerScopeConfigFactory::fromConfig($configKey));
+    }
 
-        return new self;
+    private static function fromScopeConfig(OwnerScopeConfig $config): self
+    {
+        return new self(
+            ownerTypeColumn: $config->ownerTypeColumn,
+            ownerIdColumn: $config->ownerIdColumn,
+        );
     }
 }

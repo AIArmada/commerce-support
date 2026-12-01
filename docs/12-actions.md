@@ -25,7 +25,7 @@ Actions are ideal for:
 | [DiscoverCommerceMigrationPublishTagsAction](#discovercommercemigrationpublishtagsaction) | Discover publish tags for migrations only | `::run()` |
 | [ResolveProjectRootAction](#resolveprojectrootaction) | Detect project root in monorepo/testbench context | `::run()` |
 | [EnsureCustomGuidelinesSymlinkAction](#ensurecustomguidelinessymlinkaction) | Create .ai/guidelines symlink for testbench | `::run(projectRoot, warn)` |
-| [OwnerBatchRunner](#ownerbatchrunner) | Iterate over owners and run a callback for each | `new OwnerBatchRunner($modelClass, $ownerConfig)` then `->run($callback)` |
+| [OwnerBatchRunner](#ownerbatchrunner) | Iterate over owners and run a callback for each | `new OwnerBatchRunner($modelClasses, $configKey)` then `->run($callback)` |
 
 ---
 
@@ -229,14 +229,10 @@ EnsureCustomGuidelinesSymlinkAction::run(
 ```php
 use AIArmada\CommerceSupport\Support\OwnerBatchRunner;
 
-// $ownerConfig is a map of *config key paths*, not values:
-// ['enabled' => 'products.owner.enabled', 'include_global' => 'products.owner.include_global']
+// Model configuration takes precedence over the optional package config key.
 $runner = new OwnerBatchRunner(
-    modelClass: Product::class,
-    ownerConfig: [
-        'enabled' => 'products.owner.enabled',
-        'include_global' => 'products.owner.include_global',
-    ],
+    modelClasses: Product::class,
+    configKey: 'products.owner',
 );
 $counts = $runner->run(function () {
     // Runs inside OwnerContext::withOwner($owner); reads are owner-scoped
@@ -253,8 +249,8 @@ $allResults = $runner->forEach(function () {
 - Runs the callback once when an owner is resolved or the caller has entered explicit global context with `OwnerContext::withOwner(null, ...)`
 - Iterates owners via distinct owner_type/owner_id from the model table
 - Wraps each iteration in `OwnerContext::withOwner()`
-- Pass `null` for `ownerConfig` to fall back to the model's `ownerScopeConfig()` for the enabled state and include-global suppression
-- When `include_global` resolves truthy (from `ownerConfig` or the model config), iteration runs under `OwnerScopeOverride::withoutIncludeGlobal()` so per-owner work never picks up global rows
+- The model's `ownerScopeConfig()` takes precedence. For a model without it, the optional `configKey` selects the package settings, which inherit global and system defaults.
+- When `include_global` resolves truthy (from the resolved owner scope configuration), iteration runs under `OwnerScopeOverride::withoutIncludeGlobal()` so per-owner work never picks up global rows
 - `run()` returns reduced results (sum for ints, merged sums for numeric array values, otherwise the first non-null result)
 - `forEach()` returns a collection of all results
 - System maintenance commands can call `forEachAcrossOwners()` to discover and scope each owner regardless of the caller’s current context
