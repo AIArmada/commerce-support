@@ -20,8 +20,6 @@ class CommerceWebhookProfile implements WebhookProfile
      */
     public function shouldProcess(Request $request): bool
     {
-        // By default, process all incoming webhooks
-        // Override in package-specific profiles for custom logic
         return true;
     }
 }

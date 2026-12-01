@@ -94,7 +94,6 @@ trait CheckoutableContractTests
         $tax = $checkoutable->getCheckoutTax()->getAmount();
         $total = $checkoutable->getCheckoutTotal()->getAmount();
 
-        // Total should equal subtotal - discount + tax
         $expected = $subtotal - $discount + $tax;
 
         expect($total)->toBe($expected);
@@ -108,7 +107,7 @@ trait CheckoutableContractTests
 
         expect($currency)
             ->toBeString()
-            ->toHaveLength(3); // ISO 4217 currency code
+            ->toHaveLength(3);
     }
 
     public function test_checkoutable_has_reference(): void

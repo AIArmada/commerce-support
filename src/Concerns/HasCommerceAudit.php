@@ -68,7 +68,6 @@ trait HasCommerceAudit
      */
     public function transformAudit(array $data): array
     {
-        // Redact sensitive fields
         $sensitiveFields = $this->getSensitiveFields();
 
         if (isset($data['old_values'])) {
@@ -87,7 +86,6 @@ trait HasCommerceAudit
             }
         }
 
-        // Add commerce-specific metadata
         $existingTags = $data['tags'] ?? null;
 
         $tags = [];
@@ -212,12 +210,10 @@ trait HasCommerceAudit
      */
     public function isAuditableAttribute(string $attribute): bool
     {
-        // If include list is specified, only audit those
         if (! empty($this->auditInclude)) {
             return in_array($attribute, $this->auditInclude, true);
         }
 
-        // Otherwise, audit all except excluded
         return ! in_array($attribute, $this->getAuditExclude(), true);
     }
 

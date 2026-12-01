@@ -197,13 +197,13 @@ enum PaymentStatus: string
                 self::REFUNDED,
                 self::DISPUTED,
             ],
-            self::REFUNDED => [], // Terminal
-            self::FAILED => [], // Terminal
-            self::CANCELLED => [], // Terminal
-            self::EXPIRED => [], // Terminal
+            self::REFUNDED => [],
+            self::FAILED => [],
+            self::CANCELLED => [],
+            self::EXPIRED => [],
             self::DISPUTED => [
-                self::PAID, // Dispute resolved in merchant's favor
-                self::REFUNDED, // Dispute resolved in customer's favor
+                self::PAID,
+                self::REFUNDED,
             ],
         };
     }

@@ -36,7 +36,6 @@ final readonly class CouponUsageLimitEvaluator implements TargetingRuleEvaluator
         $couponCode = $rule['code'] ?? $this->getCurrentCouponCode($context);
 
         if ($couponCode === null) {
-            // No coupon code to check - pass (no restriction)
             return true;
         }
 
@@ -83,12 +82,10 @@ final readonly class CouponUsageLimitEvaluator implements TargetingRuleEvaluator
 
     private function getUsageCount(string $couponCode, TargetingContextInterface $context): int
     {
-        // First check if context has a dedicated method
         if (method_exists($context, 'getCouponUsageCount')) {
             return $context->getCouponUsageCount($couponCode);
         }
 
-        // Check metadata
         $usageKey = "coupon_usage_{$couponCode}";
 
         $usage = $context->getMetadata($usageKey);
@@ -96,7 +93,6 @@ final readonly class CouponUsageLimitEvaluator implements TargetingRuleEvaluator
             return (int) $usage;
         }
 
-        // Check user attribute
         $usage = $context->getUserAttribute($usageKey);
         if ($usage !== null) {
             return (int) $usage;

@@ -52,9 +52,6 @@ class UserTimezoneResolver
             }
         }
 
-        // Display fallback for visitors without a profile/header/cookie/session
-        // timezone. app.timezone is typically the storage timezone (UTC), so it must not
-        // override the explicit default user timezone when configured.
         $configuredDefault = config('app.default_user_timezone')
             ?? config('commerce-support.timezone.default_user', 'UTC');
         $defaultUserTimezone = is_string($configuredDefault) ? $configuredDefault : 'UTC';

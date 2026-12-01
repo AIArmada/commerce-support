@@ -63,7 +63,6 @@ class CommerceApiException extends CommerceException
             ?? $responseData['code']
             ?? null;
 
-        // Remove message/error from data to avoid duplication
         $errorData = array_diff_key($responseData, array_flip([
             'message',
             'error',

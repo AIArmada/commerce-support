@@ -104,7 +104,6 @@ trait OwnerScopingContractTests
 
         $class = $this->getModelClass();
 
-        // Query for owner1 should only return owner1's model
         $results = $class::withoutGlobalScopes()
             ->forOwner($owner1)
             ->get();
@@ -216,7 +215,6 @@ trait OwnerScopingContractTests
 
         $class = $this->getModelClass();
 
-        // Querying with owner2 should not find owner1's model
         $results = $class::withoutGlobalScopes()
             ->forOwner($owner2)
             ->where($model1->getKeyName(), $model1->getKey())

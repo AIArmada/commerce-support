@@ -72,7 +72,6 @@ final readonly class SeedCurrenciesAction
                 }
 
                 if (self::differs($current, $row)) {
-                    // id is required: NOT NULL is checked before ON CONFLICT resolution.
                     $updates[] = array_merge(['id' => $current->id], $row, ['updated_at' => $now]);
                 } else {
                     $result['skipped']++;

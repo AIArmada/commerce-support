@@ -39,9 +39,7 @@ trait ValidatesConfiguration
     {
         $shouldValidate = (bool) config("{$configFile}.validate_config", false);
 
-        // Skip validation during testing unless explicitly enabled
         if (! app()->environment('production')) {
-            // Only validate if explicitly enabled via config
             if (! $shouldValidate) {
                 return true;
             }

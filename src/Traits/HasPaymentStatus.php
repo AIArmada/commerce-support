@@ -105,7 +105,6 @@ trait HasPaymentStatus
         $attribute = $this->getPaymentStatusAttribute();
         $this->setAttribute($attribute, $newStatus);
 
-        // Auto-set transition timestamp for terminal states only
         $timestamps = $this->getPaymentStatusTimestamps();
         $column = $timestamps[$newStatus->value] ?? null;
 
@@ -151,7 +150,6 @@ trait HasPaymentStatus
         static::saving(function ($model): void {
             $attribute = $model->getPaymentStatusAttribute();
 
-            // Only validate if status is being changed
             if (! $model->isDirty($attribute)) {
                 return;
             }
@@ -159,7 +157,6 @@ trait HasPaymentStatus
             $original = $model->getOriginal($attribute);
             $new = $model->getAttribute($attribute);
 
-            // Skip validation for new models
             if ($original === null) {
                 return;
             }

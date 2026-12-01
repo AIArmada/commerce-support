@@ -55,8 +55,6 @@ final class CommerceNavigation
             $groups = [];
         }
 
-        // Auto-discover group names from every registered navigation component
-        // so all sidebar groups receive the same canonical configuration.
         foreach (self::registeredNavigationComponents() as $class) {
             if (! method_exists($class, 'getNavigationGroup')) {
                 continue;
@@ -184,8 +182,6 @@ final class CommerceNavigation
             return $panel;
         }
 
-        // Guard against double-call from both CommerceNavigationPlugin and
-        // FilamentCommerceSupportPlugin, keyed per panel instance.
         self::$configuredPanels ??= new WeakMap;
 
         if (isset(self::$configuredPanels[$panel])) {
@@ -265,8 +261,6 @@ final class CommerceNavigation
         $effectiveGroup = self::group($component, $item->getGroup());
         $item->group($effectiveGroup);
 
-        // If the item's group is hidden, hide the item too so the entire
-        // group (header + all its items) disappears from the sidebar.
         $groupKey = $effectiveGroup instanceof UnitEnum ? $effectiveGroup->name : $effectiveGroup;
         if ($groupKey !== null && $groupKey !== '') {
             $groupConfig = self::navigationConfig("groups.{$groupKey}", []);
@@ -561,11 +555,6 @@ final class CommerceNavigation
                 $group = null;
 
                 if ($registeredGroup instanceof NavigationGroup) {
-                    // Same registered group may match multiple group-by buckets
-                    // (e.g. items with group "Events" and items with override
-                    // group "My Events Wj" both match the same NavigationGroup).
-                    // Merge items into an existing group with the same label
-                    // instead of creating a duplicate sidebar header.
                     $label = $registeredGroup->getLabel() ?? "\0";
                     foreach ($carry as $existing) {
                         if (($existing->getLabel() ?? "\0") === $label) {
@@ -613,8 +602,6 @@ final class CommerceNavigation
             return -1;
         }
 
-        // $groupIndex may be a numeric key (from reduce) or a serialized
-        // string (from map). When it's numeric, fall back to the label.
         $groupName = $group->getLabel();
 
         if ($groupIndex !== null && ! is_numeric($groupIndex)) {
@@ -624,7 +611,6 @@ final class CommerceNavigation
                     $groupName = $unserialized;
                 }
             } catch (Throwable) {
-                // Not a valid serialized value; fall back to the label.
             }
         }
 

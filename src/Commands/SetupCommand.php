@@ -42,7 +42,6 @@ final class SetupCommand extends Command
 
         $updates = [];
 
-        // CHIP Payment Gateway
         if (confirm('Configure CHIP payment gateway?', default: false)) {
             if (confirm('Set CHIP environment?', default: false)) {
                 $updates['CHIP_ENVIRONMENT'] = confirm('Use production mode?', default: false) ? 'production' : 'sandbox';
@@ -90,7 +89,6 @@ final class SetupCommand extends Command
             }
         }
 
-        // J&T Express
         if (confirm('Configure J&T Express shipping?', default: false)) {
             if (confirm('Set J&T environment?', default: false)) {
                 $updates['JNT_ENVIRONMENT'] = confirm('Use production mode?', default: false) ? 'production' : 'testing';
@@ -129,7 +127,6 @@ final class SetupCommand extends Command
             }
         }
 
-        // Database Configuration
         if (confirm('Configure Commerce database settings?', default: false)) {
             $isPostgres = confirm(
                 label: 'Are you using PostgreSQL?',

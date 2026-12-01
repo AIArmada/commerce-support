@@ -58,7 +58,6 @@ final class BoostUpdateCommand extends Command
             },
         );
 
-        // Read config from actual project root
         $contents = file_get_contents($configPath);
         if ($contents === false) {
             $this->components->error('Unable to read boost.json.');
@@ -97,7 +96,6 @@ final class BoostUpdateCommand extends Command
             return self::SUCCESS;
         }
 
-        // Get agent instances
         $allAgents = $detector->getAgents();
         $availableAgents = $allAgents->filter(fn (Agent $agent): bool => $agent instanceof SupportsGuidelines);
 
@@ -113,7 +111,6 @@ final class BoostUpdateCommand extends Command
             return self::SUCCESS;
         }
 
-        // Compose guidelines
         $guidelineConfig = new GuidelineConfig;
         $guidelineConfig->enforceTests = $this->hasMinimumTests($projectRoot);
         $guidelineConfig->laravelStyle = false;
@@ -130,7 +127,6 @@ final class BoostUpdateCommand extends Command
 
         $composedGuidelines = $composer->compose();
 
-        // Write guidelines to each agent
         $failed = [];
 
         /** @var Agent&SupportsGuidelines $agent */
@@ -196,7 +192,6 @@ final class BoostUpdateCommand extends Command
         }
 
         try {
-            // Simple file locking
             if (! flock($handle, LOCK_EX)) {
                 throw new RuntimeException("Failed to acquire lock on file: {$filePath}");
             }

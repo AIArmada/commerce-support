@@ -137,9 +137,6 @@ trait VerifiesRecordOwnerContext
         }
 
         if (! $record->exists) {
-            // A stamped record that no longer exists was deleted after mount:
-            // fail closed. Without a stamp the record was never persisted, so
-            // keep the in-memory state instead of destroying user input.
             if ($this->recordOwnerStamp !== null) {
                 $this->failOwnerGuard();
             } else {

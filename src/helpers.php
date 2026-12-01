@@ -7,12 +7,6 @@ use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Schema;
 
-/*
-|--------------------------------------------------------------------------
-| Database Helpers
-|--------------------------------------------------------------------------
-*/
-
 if (! function_exists('commerce_json_column_type')) {
     /**
      * Resolve the preferred JSON column type for a package.
@@ -90,12 +84,6 @@ if (! function_exists('commerce_schema_create_if_missing')) {
     }
 }
 
-/*
-|--------------------------------------------------------------------------
-| Framework Helpers
-|--------------------------------------------------------------------------
-*/
-
 if (! function_exists('commerce_csrf_middleware')) {
     /**
      * Resolve the framework CSRF middleware across the supported framework variants.
@@ -113,12 +101,6 @@ if (! function_exists('commerce_csrf_middleware')) {
         return VerifyCsrfToken::class;
     }
 }
-
-/*
-|--------------------------------------------------------------------------
-| Money Helpers
-|--------------------------------------------------------------------------
-*/
 
 if (! function_exists('currency_symbol')) {
     /**

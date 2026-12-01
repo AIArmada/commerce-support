@@ -62,13 +62,11 @@ abstract class OwnerIdentificationMiddleware
     {
         $owner = $this->resolveOwnerFromRequest($request);
 
-        // Set owner context for the request lifecycle
         OwnerContext::setForRequest($owner);
 
         try {
             return $next($request);
         } finally {
-            // No need to clean up; request attributes are discarded per-request
         }
     }
 

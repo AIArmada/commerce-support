@@ -265,10 +265,6 @@ readonly class TargetingContext implements TargetingContextInterface
         return $this->cart->has($itemId);
     }
 
-    // =========================================================================
-    // NEW METHODS - Delegating to focused context classes
-    // =========================================================================
-
     /**
      * Get the quantity of a specific product in the cart.
      */
@@ -403,13 +399,11 @@ readonly class TargetingContext implements TargetingContextInterface
      */
     public function getCouponUsageCount(string $couponCode): int
     {
-        // Check metadata first
         $usageKey = "coupon_usage_{$couponCode}";
         if (isset($this->metadata[$usageKey])) {
             return (int) $this->metadata[$usageKey];
         }
 
-        // Check cart metadata
         $cartUsage = $this->getCartMetadata($usageKey);
         if ($cartUsage !== null) {
             return (int) $cartUsage;

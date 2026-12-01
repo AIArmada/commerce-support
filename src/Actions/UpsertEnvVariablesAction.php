@@ -84,7 +84,6 @@ final class UpsertEnvVariablesAction
             }
         }
 
-        // Atomic same-directory replace: readers never see a partial file.
         $temporaryPath = $envPath . '.tmp';
 
         File::put($temporaryPath, implode("\n", $lines));

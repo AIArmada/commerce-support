@@ -9,13 +9,11 @@ namespace AIArmada\CommerceSupport\Targeting\Enums;
  */
 enum TargetingRuleType: string
 {
-    // User-based rules
     case UserSegment = 'user_segment';
     case UserAttribute = 'user_attribute';
     case FirstPurchase = 'first_purchase';
     case CustomerLifetimeValue = 'clv';
 
-    // Cart-based rules
     case CartValue = 'cart_value';
     case CartQuantity = 'cart_quantity';
     case ProductInCart = 'product_in_cart';
@@ -27,12 +25,10 @@ enum TargetingRuleType: string
     case CouponUsageLimit = 'coupon_usage_limit';
     case PaymentMethod = 'payment_method';
 
-    // Time-based rules
     case TimeWindow = 'time_window';
     case DayOfWeek = 'day_of_week';
     case DateRange = 'date_range';
 
-    // Context-based rules
     case Channel = 'channel';
     case Device = 'device';
     case Geographic = 'geographic';

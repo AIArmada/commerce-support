@@ -90,10 +90,6 @@ final class UniqueSlug
             $candidate = mb_substr(implode('-', $candidateParts), 0, self::MAX_SLUG_LENGTH);
 
             if (isset($seenCandidates[$candidate])) {
-                // Truncation collapsed distinct candidates onto one string:
-                // escape with a deterministic hash, verifying each escape
-                // against the database since escapes fall outside the
-                // preloaded set.
                 do {
                     $sequence++;
                     $candidate = mb_substr($candidate, 0, self::MAX_SLUG_LENGTH - 7) . '-' . mb_substr(md5((string) $sequence), 0, 6);

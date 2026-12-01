@@ -54,10 +54,6 @@ trait HasOwnerScopeKey
         $ownerType = static::readOwnerScopeKeyAttribute($model, static::ownerTypeColumnName());
         $ownerId = static::readOwnerScopeKeyAttribute($model, static::ownerIdColumnName());
 
-        // `saving` runs before `HasOwner::creating` assigns the owner tuple, so
-        // a new record relies on the ambient owner here. Existing records and
-        // models that never auto-assign must keep their real (often global)
-        // tuple instead of being stamped with ambient state.
         if ($ownerType === null && $ownerId === null && ! $model->exists
             && in_array(HasOwner::class, class_uses_recursive($model), true)
             && ! OwnerContext::isExplicitGlobal()) {

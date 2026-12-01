@@ -189,11 +189,9 @@ class CommerceHealthWidget extends Widget
      */
     protected function formatCheckName(string $checkName): string
     {
-        // Remove namespace and "Check" suffix
         $name = class_basename($checkName);
         $name = preg_replace('/Check$/', '', $name) ?? $name;
 
-        // Split camelCase
         $parts = preg_split('/(?=[A-Z])/', $name, -1, PREG_SPLIT_NO_EMPTY);
 
         return implode(' ', $parts === false ? [$name] : $parts);

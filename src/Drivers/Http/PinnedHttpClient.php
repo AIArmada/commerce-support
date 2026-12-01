@@ -46,10 +46,6 @@ final class PinnedHttpClient
             $configure($pending, $target);
         }
 
-        // Prevent caller-supplied low-level options from bypassing URL and TLS
-        // validation. CURLOPT_RESOLVE is deliberately excluded so neither the
-        // configure callback nor request options can spoof DNS resolution on
-        // hostname or IP targets.
         $allowedCurl = array_filter([
             defined('CURLOPT_MAXFILESIZE') ? constant('CURLOPT_MAXFILESIZE') : null,
             defined('CURLOPT_LOW_SPEED_LIMIT') ? constant('CURLOPT_LOW_SPEED_LIMIT') : null,
@@ -64,8 +60,6 @@ final class PinnedHttpClient
             }
         }
 
-        // Array union preserves the integer cURL constant keys; array_merge
-        // would reindex them and silently drop the caller options.
         $mergedCurl = $optionsCurl + $configuredCurl;
 
         if ($resolveEntry !== null) {

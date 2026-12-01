@@ -5,11 +5,6 @@ declare(strict_types=1);
 use AIArmada\CommerceSupport\Support\NullOwnerResolver;
 
 return [
-    /*
-    |--------------------------------------------------------------------------
-    | Database
-    |--------------------------------------------------------------------------
-    */
     'database' => [
         'morph_key_type' => env('COMMERCE_MORPH_KEY_TYPE', 'uuid'),
         'json_column_type' => env('COMMERCE_SUPPORT_JSON_COLUMN_TYPE', 'jsonb'),
@@ -26,11 +21,6 @@ return [
         ],
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Defaults
-    |--------------------------------------------------------------------------
-    */
     'currency' => [
         'default' => env('COMMERCE_DEFAULT_CURRENCY', 'MYR'),
         'exchange_rates' => [
@@ -40,11 +30,6 @@ return [
         ],
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Features
-    |--------------------------------------------------------------------------
-    */
     'owner' => [
         'enabled' => env('COMMERCE_OWNER_ENABLED', false),
         'include_global' => env('COMMERCE_OWNER_INCLUDE_GLOBAL', false),

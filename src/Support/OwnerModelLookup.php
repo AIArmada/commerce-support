@@ -31,8 +31,6 @@ final class OwnerModelLookup
             throw new InvalidArgumentException('An owner reference must resolve to a model.');
         }
 
-        // The resolver has selected the trusted tenant. Do not recursively
-        // apply the owner scope while loading the owner itself.
         return $this->owners[$key] = $model->newQueryWithoutScope(OwnerScope::class)
             ->whereKey($reference->id)
             ->firstOrFail();

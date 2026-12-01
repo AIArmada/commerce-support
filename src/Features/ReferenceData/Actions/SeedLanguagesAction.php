@@ -69,7 +69,6 @@ final readonly class SeedLanguagesAction
                     || ($current->native ?? null) !== $row['native']
                     || ($current->dir ?? null) !== $row['dir']
                 ) {
-                    // id is required: NOT NULL is checked before ON CONFLICT resolution.
                     $updates[] = array_merge(['id' => $current->id], $row, ['updated_at' => $now]);
                 } else {
                     $result['skipped']++;

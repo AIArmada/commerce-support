@@ -229,9 +229,6 @@ final class PublicHttpUrlGuard
         }
 
         if ($ip === null) {
-            // Fall back to local resolution for environments (Herd, dnsmasq)
-            // where the system resolver knows the host but the package
-            // resolver does not.
             $local = gethostbyname($host);
 
             if ($local !== $host && filter_var($local, FILTER_VALIDATE_IP) !== false) {
@@ -278,7 +275,6 @@ final class PublicHttpUrlGuard
                 return false;
             }
 
-            // Carrier-Grade NAT 100.64.0.0/10 and 0.0.0.0/8 ("this network").
             if (($long & 0xFFC00000) === 0x64400000 || ($long & 0xFF000000) === 0x00000000) {
                 return false;
             }
@@ -294,7 +290,6 @@ final class PublicHttpUrlGuard
             return false;
         }
 
-        // Unwrap IPv4-mapped IPv6 addresses (::ffff:a.b.c.d) against IPv4 rules.
         if (str_starts_with($packed, str_repeat("\x00", 10) . "\xff\xff")) {
             $ipv4 = inet_ntop(mb_substr($packed, 12, null, '8bit'));
 

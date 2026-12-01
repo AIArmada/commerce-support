@@ -485,7 +485,6 @@ class TargetingEngine implements TargetingEngineInterface
             Evaluators\GeographicEvaluator::class,
             Evaluators\ReferrerEvaluator::class,
             Evaluators\CurrencyEvaluator::class,
-            // New evaluators
             Evaluators\ProductQuantityEvaluator::class,
             Evaluators\PaymentMethodEvaluator::class,
             Evaluators\CouponUsageLimitEvaluator::class,

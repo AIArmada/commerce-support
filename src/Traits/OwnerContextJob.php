@@ -48,9 +48,6 @@ trait OwnerContextJob
                 );
             }
 
-            // Owner mode is disabled and no owner was declared: run directly
-            // instead of entering explicit global so `isExplicitGlobal()` is
-            // not falsely activated for the job body.
             $this->performJob();
 
             return;

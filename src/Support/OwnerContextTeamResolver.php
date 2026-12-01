@@ -36,10 +36,6 @@ final class OwnerContextTeamResolver implements PermissionsTeamResolver
             return;
         }
 
-        // CLI/queue: there is no request bag for persistent owner state, and
-        // writing process-wide state would leak across queued jobs. Apply the
-        // change to the active scoped override only; scopes are established
-        // with OwnerContext::withOwner().
         OwnerContext::updateActiveOverride($owner);
     }
 

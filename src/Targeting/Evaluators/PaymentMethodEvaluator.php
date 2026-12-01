@@ -36,13 +36,11 @@ final readonly class PaymentMethodEvaluator implements TargetingRuleEvaluator
         $paymentMethod = $this->getPaymentMethod($context);
 
         if ($paymentMethod === null) {
-            // No payment method set - fail if methods required, pass if only excluding
             return ! isset($rule['methods']) && isset($rule['exclude']);
         }
 
         $paymentMethod = mb_strtolower($paymentMethod);
 
-        // Check exclusions first
         if (isset($rule['exclude'])) {
             $excludeMethods = array_map('strtolower', (array) $rule['exclude']);
             if (in_array($paymentMethod, $excludeMethods, true)) {
@@ -50,14 +48,12 @@ final readonly class PaymentMethodEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check inclusions
         if (isset($rule['methods'])) {
             $allowedMethods = array_map('strtolower', (array) $rule['methods']);
 
             return in_array($paymentMethod, $allowedMethods, true);
         }
 
-        // Only exclusion specified and payment method not excluded
         return true;
     }
 
@@ -75,12 +71,10 @@ final readonly class PaymentMethodEvaluator implements TargetingRuleEvaluator
 
     private function getPaymentMethod(TargetingContextInterface $context): ?string
     {
-        // Check context method
         if (method_exists($context, 'getPaymentMethod')) {
             return $context->getPaymentMethod();
         }
 
-        // Check metadata
         return $context->getMetadata('payment_method');
     }
 }

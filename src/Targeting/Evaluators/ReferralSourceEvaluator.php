@@ -41,7 +41,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
 
     public function evaluate(array $rule, TargetingContextInterface $context): bool
     {
-        // Check UTM source
         if (isset($rule['utm_source'])) {
             $utmSource = $this->getUtmSource($context);
             if (! $this->matchesValue($utmSource, $rule['utm_source'])) {
@@ -49,7 +48,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check UTM medium
         if (isset($rule['utm_medium'])) {
             $utmMedium = $this->getUtmMedium($context);
             if (! $this->matchesValue($utmMedium, $rule['utm_medium'])) {
@@ -57,7 +55,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check UTM campaign
         if (isset($rule['utm_campaign'])) {
             $utmCampaign = $this->getUtmCampaign($context);
             if (! $this->matchesValue($utmCampaign, $rule['utm_campaign'])) {
@@ -65,7 +62,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check referrer domain
         if (isset($rule['referrer_domain'])) {
             $referrer = $this->getReferrer($context);
             if (! $this->matchesReferrerDomain($referrer, $rule['referrer_domain'])) {
@@ -73,7 +69,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check generic sources (from metadata)
         if (isset($rule['sources'])) {
             $source = $this->getSource($context);
             $allowedSources = array_map('strtolower', (array) $rule['sources']);
@@ -82,7 +77,6 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
             }
         }
 
-        // Check exclusions
         if (isset($rule['exclude_sources'])) {
             $source = $this->getSource($context);
             $excludeSources = array_map('strtolower', (array) $rule['exclude_sources']);
@@ -192,13 +186,11 @@ final readonly class ReferralSourceEvaluator implements TargetingRuleEvaluator
 
     private function getSource(TargetingContextInterface $context): ?string
     {
-        // Try UTM source first
         $utmSource = $this->getUtmSource($context);
         if ($utmSource !== null) {
             return $utmSource;
         }
 
-        // Check metadata for generic source
         return $context->getMetadata('source')
             ?? $context->getMetadata('traffic_source')
             ?? $context->getMetadata('referral_source');

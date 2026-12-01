@@ -49,7 +49,6 @@ final class PublishMigrationsCommand extends Command
         $force = (bool) $this->option('force');
         $migrationPath = database_path('migrations');
 
-        // Ensure migrations directory exists
         if (! $dryRun && ! $files->isDirectory($migrationPath)) {
             $files->makeDirectory($migrationPath, 0755, true);
         }
@@ -60,13 +59,10 @@ final class PublishMigrationsCommand extends Command
         foreach ($selectedTags as $tag) {
             $this->components->info("Publishing: {$tag}");
 
-            // Get all paths to publish for this tag
             $paths = $this->getPathsForTag($tag, $available);
 
             foreach ($paths as $sourcePath => $destinationPath) {
-                // Handle both files and directories
                 if ($files->isDirectory($sourcePath)) {
-                    // Source is a directory, get all migration files from it
                     $migrationFiles = $files->glob($sourcePath . '/*.php');
 
                     foreach ($migrationFiles as $sourceFile) {
@@ -78,7 +74,6 @@ final class PublishMigrationsCommand extends Command
                         }
                     }
                 } else {
-                    // Source is a file
                     $result = $this->copyMigrationFile($files, $sourcePath, $migrationPath, $force, $dryRun);
                     if ($result === 'published') {
                         $publishedCount++;

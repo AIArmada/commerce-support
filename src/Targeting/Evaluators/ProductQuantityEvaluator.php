@@ -38,7 +38,6 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
     {
         $operator = $rule['operator'] ?? 'gte';
 
-        // Get the quantity for the specified product(s)
         $quantity = $this->getQuantity($rule, $context);
 
         return match ($operator) {
@@ -61,7 +60,6 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
     {
         $errors = [];
 
-        // Must have product or products
         if (! isset($rule['product']) && ! isset($rule['products'])) {
             $errors[] = "Rule must have 'product' or 'products' key";
         }
@@ -85,12 +83,10 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
     /** @param array<string, mixed> $rule */
     private function getQuantity(array $rule, TargetingContextInterface $context): int
     {
-        // Single product
         if (isset($rule['product'])) {
             return $this->getProductQuantity((string) $rule['product'], $context);
         }
 
-        // Multiple products - sum their quantities
         $products = $rule['products'] ?? [];
         $total = 0;
 
@@ -103,12 +99,10 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
 
     private function getProductQuantity(string $identifier, TargetingContextInterface $context): int
     {
-        // Use new method if available
         if (method_exists($context, 'getProductQuantity')) {
             return $context->getProductQuantity($identifier);
         }
 
-        // Fallback: iterate cart items
         if (! method_exists($context, 'getCartItems')) {
             return 0;
         }

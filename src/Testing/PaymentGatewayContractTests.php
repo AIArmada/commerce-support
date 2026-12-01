@@ -192,9 +192,6 @@ trait PaymentGatewayContractTests
             $this->markTestSkipped('Gateway does not support refunds');
         }
 
-        // This test requires a paid payment, which typically requires
-        // completing a payment flow. Implementations should override
-        // this test with their specific flow.
         $this->markTestSkipped('Override this test with gateway-specific payment completion flow');
     }
 
@@ -210,7 +207,6 @@ trait PaymentGatewayContractTests
             $this->markTestSkipped('Gateway does not support partial refunds');
         }
 
-        // Similar to full refund, requires completed payment
         $this->markTestSkipped('Override this test with gateway-specific payment completion flow');
     }
 
