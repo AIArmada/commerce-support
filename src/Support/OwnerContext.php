@@ -11,10 +11,12 @@ use AIArmada\CommerceSupport\Events\ForgotCurrentOwnerEvent;
 use AIArmada\CommerceSupport\Events\MadeOwnerCurrentEvent;
 use AIArmada\CommerceSupport\Events\MakingOwnerCurrentEvent;
 use AIArmada\CommerceSupport\Exceptions\NoCurrentOwnerException;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 use Throwable;
@@ -286,14 +288,18 @@ final class OwnerContext
 
         $owner = self::fromTypeAndId($ownerType, $ownerId);
 
-        if ($owner === null) {
+        if ($owner === null || $ownerId === null) {
             return null;
         }
 
-        $fresh = $owner->newQuery()->whereKey($owner->getKey())->first();
+        if (in_array(HasUuids::class, class_uses_recursive($owner), true) && (! is_string($ownerId) || ! Str::isUuid($ownerId))) {
+            throw (new ModelNotFoundException)->setModel($owner::class, $ownerId);
+        }
+
+        $fresh = $owner->newQueryWithoutScope(OwnerScope::class)->whereKey($owner->getKey())->first();
 
         if (! $fresh instanceof Model) {
-            throw (new ModelNotFoundException)->setModel($owner::class, $owner->getKey());
+            throw (new ModelNotFoundException)->setModel($owner::class, $ownerId);
         }
 
         return $fresh;

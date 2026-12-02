@@ -48,6 +48,8 @@ final class OwnerQuery
             return $query->whereNull($ownerTypeColumn)->whereNull($ownerIdColumn);
         }
 
+        $includeGlobal = $includeGlobal && ! OwnerScopeOverride::suppressIncludeGlobal();
+
         return $query->where(function (EloquentBuilder $builder) use ($owner, $includeGlobal, $ownerTypeColumn, $ownerIdColumn): void {
             $builder->where($ownerTypeColumn, $owner->getMorphClass())
                 ->where($ownerIdColumn, $owner->getKey());
@@ -70,6 +72,8 @@ final class OwnerQuery
         if ($owner === null) {
             return $query->whereNull($ownerTypeColumn)->whereNull($ownerIdColumn);
         }
+
+        $includeGlobal = $includeGlobal && ! OwnerScopeOverride::suppressIncludeGlobal();
 
         return $query->where(function (QueryBuilder $builder) use ($owner, $includeGlobal, $ownerTypeColumn, $ownerIdColumn): void {
             $builder->where($ownerTypeColumn, $owner->getMorphClass())

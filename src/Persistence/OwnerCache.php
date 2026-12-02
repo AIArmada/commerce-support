@@ -146,23 +146,26 @@ final class OwnerCache
         }
 
         try {
-            return $lock->block(5, function () use ($repository, $key, $ttl, $callback): mixed {
-                $missed = self::missedSentinel();
-
-                $cached = $repository->get($key, $missed);
-
-                if ($cached !== $missed) {
-                    return self::unwrap($cached);
-                }
-
-                $value = $callback();
-
-                $repository->put($key, self::wrap($value), $ttl);
-
-                return $value;
-            });
+            $lock->block(5);
         } catch (LockTimeoutException) {
             return $callback();
+        }
+
+        try {
+            $missed = self::missedSentinel();
+            $cached = $repository->get($key, $missed);
+
+            if ($cached !== $missed) {
+                return self::unwrap($cached);
+            }
+
+            $value = $callback();
+
+            $repository->put($key, self::wrap($value), $ttl);
+
+            return $value;
+        } finally {
+            $lock->release();
         }
     }
 

@@ -38,7 +38,7 @@ final class OwnerScope implements Scope
         OwnerQuery::applyToEloquentBuilder(
             $builder,
             $owner,
-            OwnerScopeOverride::suppressIncludeGlobal() ? false : $config->includeGlobal,
+            $config->includeGlobal,
             $config->ownerTypeColumn,
             $config->ownerIdColumn,
         );

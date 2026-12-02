@@ -56,7 +56,7 @@ final class MoneyNormalizer
     {
         $formatter = new NumberFormatter($locale, NumberFormatter::CURRENCY);
 
-        $formatted = $formatter->formatCurrency((float) self::decimalString($cents, 2), $currencyCode);
+        $formatted = $formatter->formatCurrency((float) self::toDecimalString($cents), $currencyCode);
 
         if ($formatted === false) {
             throw new RuntimeException(sprintf(
@@ -86,19 +86,9 @@ final class MoneyNormalizer
 
     public static function toDecimalString(int $minor): string
     {
-        return (string) BigDecimal::of($minor)->dividedBy(100, 2);
-    }
+        $whole = abs(intdiv($minor, 100));
+        $fraction = mb_str_pad((string) abs($minor % 100), 2, '0', STR_PAD_LEFT);
 
-    private static function decimalString(int $minor, int $precision): string
-    {
-        $negative = $minor < 0;
-        $abs = abs($minor);
-        $scale = 10 ** $precision;
-        $whole = intdiv($abs, $scale);
-        $fraction = mb_str_pad((string) ($abs % $scale), $precision, '0', STR_PAD_LEFT);
-
-        $decimal = $precision > 0 ? $whole . '.' . $fraction : (string) $whole;
-
-        return $negative ? '-' . $decimal : $decimal;
+        return ($minor < 0 ? '-' : '') . $whole . '.' . $fraction;
     }
 }

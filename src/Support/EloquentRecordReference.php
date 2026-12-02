@@ -6,8 +6,11 @@ namespace AIArmada\CommerceSupport\Support;
 
 use AIArmada\CommerceSupport\Data\PaymentActorData;
 use AIArmada\CommerceSupport\Data\RecordReference;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class EloquentRecordReference
@@ -55,7 +58,13 @@ final class EloquentRecordReference
             throw new InvalidArgumentException('Record identity must resolve to a model.');
         }
 
-        return (new $class)->newQuery()->whereKey($reference->id)->firstOrFail();
+        $model = new $class;
+
+        if (in_array(HasUuids::class, class_uses_recursive($model), true) && ! Str::isUuid($reference->id)) {
+            throw (new ModelNotFoundException)->setModel($class, [$reference->id]);
+        }
+
+        return $model->newQuery()->whereKey($reference->id)->firstOrFail();
     }
 
     private static function text(mixed $value): ?string

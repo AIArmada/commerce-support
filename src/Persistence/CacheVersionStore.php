@@ -15,6 +15,12 @@ final class CacheVersionStore
 {
     public function version(string $key): string
     {
+        $version = Cache::get($key);
+
+        if (is_string($version) && $version !== '') {
+            return $version;
+        }
+
         $candidate = (string) Str::ulid();
 
         if (Cache::add($key, $candidate)) {

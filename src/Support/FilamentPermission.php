@@ -14,8 +14,11 @@ final class FilamentPermission
 {
     public static function hasAbility(string $ability): bool
     {
-        $user = self::resolveUser();
+        return self::hasAbilityFor(self::resolveUser(), $ability);
+    }
 
+    public static function hasAbilityFor(mixed $user, string $ability): bool
+    {
         if (! $user instanceof Authorizable) {
             return false;
         }
@@ -43,7 +46,7 @@ final class FilamentPermission
 
     private static function resolveUser(): mixed
     {
-        return Filament::auth()?->user() ?? Auth::user();
+        return Filament::getCurrentPanel() !== null ? Filament::auth()->user() : Auth::user();
     }
 
     private static function isSuperAdmin(Authorizable $user): bool

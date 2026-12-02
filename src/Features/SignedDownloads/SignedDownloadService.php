@@ -64,7 +64,7 @@ final readonly class SignedDownloadService implements SignedDownloadApi
         $cachedResourceId = $payload[$resourceIdKey] ?? null;
         $expectedId = (string) $expectedResourceId;
 
-        if (! is_scalar($cachedResourceId) || (string) $cachedResourceId === '' || $expectedId === '') {
+        if ((! is_string($cachedResourceId) && ! is_int($cachedResourceId)) || (string) $cachedResourceId === '' || $expectedId === '') {
             return false;
         }
 
@@ -74,7 +74,7 @@ final readonly class SignedDownloadService implements SignedDownloadApi
 
         $payloadUserId = $payload['user_id'] ?? null;
 
-        if ($userId === null || ! is_scalar($payloadUserId) || (string) $payloadUserId === '') {
+        if ($userId === null || (! is_string($payloadUserId) && ! is_int($payloadUserId)) || (string) $payloadUserId === '') {
             return false;
         }
 
@@ -82,8 +82,12 @@ final readonly class SignedDownloadService implements SignedDownloadApi
             return false;
         }
 
-        $ownerType = $payload['owner_type'] ?? null;
-        $ownerId = $payload['owner_id'] ?? null;
+        if (! array_key_exists('owner_type', $payload) || ! array_key_exists('owner_id', $payload)) {
+            return false;
+        }
+
+        $ownerType = $payload['owner_type'];
+        $ownerId = $payload['owner_id'];
 
         if (($ownerType !== null && (! is_string($ownerType) || $ownerType === ''))
             || ($ownerId !== null && ((! is_string($ownerId) && ! is_int($ownerId)) || (string) $ownerId === ''))) {

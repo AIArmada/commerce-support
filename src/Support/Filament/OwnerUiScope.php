@@ -13,8 +13,10 @@ use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 final class OwnerUiScope
@@ -171,12 +173,16 @@ final class OwnerUiScope
      */
     public static function findForRecordOwner(string $modelClass, Model $record, mixed $id, ?string $recordConfigKey = null, ?string $queryConfigKey = null): ?Model
     {
-        if (! is_scalar($id) || (string) $id === '') {
+        if ((! is_string($id) && ! is_int($id)) || (string) $id === '') {
             return null;
         }
 
         /** @var Builder<TModel> $query */
         $query = $modelClass::query();
+
+        if (in_array(HasUuids::class, class_uses_recursive($query->getModel()), true) && (! is_string($id) || ! Str::isUuid($id))) {
+            return null;
+        }
 
         $resolvedModel = self::applyForRecordOwner($query, $record, $recordConfigKey, $queryConfigKey)
             ->whereKey((string) $id)
@@ -203,7 +209,12 @@ final class OwnerUiScope
             return false;
         }
 
-        $owner = OwnerContext::resolveConfigured($config);
+        try {
+            $owner = OwnerContext::resolveConfigured($config);
+        } catch (ModelNotFoundException | InvalidArgumentException) {
+            return false;
+        }
+
         $includeGlobal = ! OwnerScopeOverride::suppressIncludeGlobal() && ($includeGlobal ?? $config->includeGlobal);
 
         if ($owner !== null) {
@@ -233,16 +244,16 @@ final class OwnerUiScope
             return false;
         }
 
-        if (! is_scalar($ownerType) || (string) $ownerType === '') {
+        if (! is_string($ownerType) || $ownerType === '') {
             return false;
         }
 
-        if (! is_scalar($ownerId) || (string) $ownerId === '') {
+        if ((! is_string($ownerId) && ! is_int($ownerId)) || (string) $ownerId === '') {
             return false;
         }
 
         try {
-            return OwnerContext::fromTypeAndId((string) $ownerType, (string) $ownerId);
+            return OwnerContext::fromTypeAndId($ownerType, $ownerId);
         } catch (InvalidArgumentException) {
             return false;
         }

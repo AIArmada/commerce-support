@@ -25,15 +25,13 @@ final class OwnerModelLookup
             return $this->owners[$key];
         }
 
-        $model = OwnerContext::fromTypeAndId($reference->type, $reference->id);
+        $model = OwnerContext::fromTypeAndIdOrFail($reference->type, $reference->id);
 
         if ($model === null) {
             throw new InvalidArgumentException('An owner reference must resolve to a model.');
         }
 
-        return $this->owners[$key] = $model->newQueryWithoutScope(OwnerScope::class)
-            ->whereKey($reference->id)
-            ->firstOrFail();
+        return $this->owners[$key] = $model;
     }
 
     public function clear(): void

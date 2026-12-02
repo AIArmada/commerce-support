@@ -47,7 +47,9 @@ final class ExchangeRateResolver
             return null;
         }
 
-        return $toRate / $fromRate;
+        $rate = $toRate / $fromRate;
+
+        return is_finite($rate) && $rate > 0 ? $rate : null;
     }
 
     /**
@@ -89,7 +91,7 @@ final class ExchangeRateResolver
     private static function unitsPerBase(array $rates, string $base, string $code): ?float
     {
         foreach ($rates as $key => $value) {
-            if (mb_strtoupper((string) $key) === $code && is_numeric($value) && (float) $value > 0) {
+            if (mb_strtoupper((string) $key) === $code && is_numeric($value) && is_finite((float) $value) && (float) $value > 0) {
                 return (float) $value;
             }
         }

@@ -18,7 +18,7 @@ final class UrlSanitizer
 
         $trimmed = mb_trim($url);
 
-        if ($trimmed === '' || preg_match('/[\x00-\x20\x7F]/', $trimmed) === 1) {
+        if ($trimmed === '' || str_contains($trimmed, '\\') || preg_match('/[\x00-\x20\x7F]/', $trimmed) === 1) {
             return null;
         }
 
@@ -34,14 +34,18 @@ final class UrlSanitizer
 
         $decoded = html_entity_decode($decoded, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
+        $percentDecoded = rawurldecode($decoded);
+
         if (
             preg_match('/[\x00-\x1F\x7F]/', $decoded) === 1
-            || preg_match('/[\x00-\x1F\x7F]/', rawurldecode($decoded)) === 1
+            || preg_match('/[\x00-\x1F\x7F]/', $percentDecoded) === 1
         ) {
             return null;
         }
 
-        if (str_starts_with($trimmed, '//') || str_starts_with($decoded, '//')) {
+        $decodedPath = str_replace('\\', '/', $percentDecoded);
+
+        if (str_starts_with($trimmed, '//') || str_starts_with($decoded, '//') || str_starts_with($decodedPath, '//')) {
             return null;
         }
 

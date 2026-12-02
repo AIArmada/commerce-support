@@ -111,9 +111,15 @@ final class OwnerBatchRunner
         $seenGlobal = false;
 
         foreach ((array) $this->modelClasses as $modelClass) {
+            $config = $this->ownerScopeConfig($modelClass);
+
+            if (! $config->enabled) {
+                continue;
+            }
+
             /** @var TModel $model */
             $model = new $modelClass;
-            $columns = OwnerTupleColumns::forModelClassOrConfigKey($modelClass, $this->configKey);
+            $columns = new OwnerTupleColumns($config->ownerTypeColumn, $config->ownerIdColumn);
 
             $rows = $model->getConnection()->table($model->getTable())
                 ->select([$columns->ownerTypeColumn, $columns->ownerIdColumn])
@@ -166,7 +172,7 @@ final class OwnerBatchRunner
      */
     private function collectForOwners(Collection $owners, callable $callback): Collection
     {
-        $execute = function () use ($owners, $callback): Collection {
+        return OwnerScopeOverride::withoutIncludeGlobal(function () use ($owners, $callback): Collection {
             $results = [];
 
             foreach ($owners as $owner) {
@@ -174,24 +180,7 @@ final class OwnerBatchRunner
             }
 
             return collect($results);
-        };
-
-        if ($this->resolveIncludeGlobal()) {
-            return OwnerScopeOverride::withoutIncludeGlobal($execute);
-        }
-
-        return $execute();
-    }
-
-    private function resolveIncludeGlobal(): bool
-    {
-        foreach ($this->ownerScopeConfigs() as $config) {
-            if ($config->includeGlobal) {
-                return true;
-            }
-        }
-
-        return false;
+        });
     }
 
     /** @return iterable<OwnerScopeConfig> */
@@ -206,10 +195,18 @@ final class OwnerBatchRunner
         }
 
         foreach ($modelClasses as $modelClass) {
-            yield method_exists($modelClass, 'ownerScopeConfig')
-                ? OwnerScopeConfigFactory::forModelClass($modelClass)
-                : OwnerScopeConfigFactory::fromConfig($this->configKey);
+            yield $this->ownerScopeConfig($modelClass);
         }
+    }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     */
+    private function ownerScopeConfig(string $modelClass): OwnerScopeConfig
+    {
+        return method_exists($modelClass, 'ownerScopeConfig')
+            ? OwnerScopeConfigFactory::forModelClass($modelClass)
+            : OwnerScopeConfigFactory::fromConfig($this->configKey);
     }
 
     private function reduce(Collection $results): mixed

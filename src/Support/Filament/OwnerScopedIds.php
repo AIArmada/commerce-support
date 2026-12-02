@@ -9,7 +9,6 @@ use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
-use AIArmada\CommerceSupport\Support\OwnerScopeOverride;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +45,7 @@ final class OwnerScopedIds
             $query = OwnerQuery::applyToEloquentBuilder(
                 $query->withoutGlobalScope(OwnerScope::class),
                 $owner,
-                OwnerScopeOverride::suppressIncludeGlobal() ? false : ($includeGlobal ?? $config->includeGlobal),
+                $includeGlobal ?? $config->includeGlobal,
                 $config->ownerTypeColumn,
                 $config->ownerIdColumn,
             );
