@@ -8,7 +8,7 @@ title: Installation
 
 - PHP 8.5+
 - Laravel 13+
-- PostgreSQL 13+ or SQLite 3.38+
+- PostgreSQL 19 (latest minor release)
 
 ## Composer Installation
 
@@ -60,11 +60,6 @@ This creates `config/commerce-support.php`.
 # Morph key type for polymorphic relations (uuid, ulid, or int)
 COMMERCE_MORPH_KEY_TYPE=uuid
 
-# Package JSON column type (defaults to jsonb; override to json only when needed)
-COMMERCE_SUPPORT_JSON_COLUMN_TYPE=jsonb
-
-# Optional global fallback shared by other commerce packages
-COMMERCE_JSON_COLUMN_TYPE=jsonb
 
 # Default currency used by shared money helpers
 COMMERCE_DEFAULT_CURRENCY=MYR
@@ -134,7 +129,6 @@ php artisan commerce:setup
 This prompts for:
 - CHIP payment gateway credentials
 - J&T Express shipping credentials
-- Database JSON column type preferences
 
 ## Installing Other Commerce Packages
 

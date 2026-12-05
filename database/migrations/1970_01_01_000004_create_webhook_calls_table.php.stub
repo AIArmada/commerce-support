@@ -17,16 +17,14 @@ return new class extends Migration
             return;
         }
 
-        $jsonType = (string) commerce_json_column_type('commerce-support', 'jsonb');
-
-        commerce_schema_create_if_missing('webhook_calls', function (Blueprint $table) use ($jsonType): void {
+        commerce_schema_create_if_missing('webhook_calls', function (Blueprint $table): void {
             $table->bigIncrements('id');
 
             $table->string('name');
             $table->string('url', 512);
-            $table->{$jsonType}('headers')->nullable();
-            $table->{$jsonType}('payload')->nullable();
-            $table->{$jsonType}('attachments')->nullable();
+            $table->jsonb('headers')->nullable();
+            $table->jsonb('payload')->nullable();
+            $table->jsonb('attachments')->nullable();
             $table->text('exception')->nullable();
             $table->timestampTz('processed_at')->nullable();
 

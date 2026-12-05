@@ -4,43 +4,15 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use RuntimeException;
 
-/**
- * Explicit-ESCAPE LIKE predicates for user-supplied search input.
- *
- * SQLite has no default LIKE escape character, so a pattern escaped with
- * backslashes matches nothing unless the query declares an ESCAPE clause.
- * These helpers keep that declaration in one place; every caller gets the
- * same escaping and the same cross-driver behavior (ILIKE on pgsql).
- */
 final class LikeSearch
 {
-    /**
-     * The ESCAPE fragment for backslash-escaped patterns.
-     *
-     * SQLite has no default LIKE escape character, so these queries declare
-     * `ESCAPE '\\'` explicitly. PostgreSQL uses ILIKE for case-insensitive
-     * predicates; SQL Server-compatible paths keep the same escape fragment.
-     *
-     * @param  EloquentBuilder<*>|QueryBuilder|ConnectionInterface  $source
-     * @return literal-string
-     */
-    public static function escapeClause(EloquentBuilder | QueryBuilder | ConnectionInterface $source): string
+    /** @return literal-string */
+    public static function escapeClause(): string
     {
-        $connection = $source instanceof ConnectionInterface
-            ? $source
-            : $source->getConnection();
-        $driver = ConnectionDriver::name($connection);
-
-        return match ($driver) {
-            'mysql', 'mariadb' => "ESCAPE '\\\\'",
-            'pgsql', 'sqlite', 'sqlsrv' => "ESCAPE '\\'",
-            default => throw new RuntimeException("Unsupported database driver [{$driver}] for escaped LIKE searches."),
-        };
+        return "ESCAPE '\\'";
     }
 
     public static function escape(string $value): string
@@ -69,11 +41,7 @@ final class LikeSearch
      */
     public static function whereLike(EloquentBuilder | QueryBuilder $query, string $column, string $pattern, string $boolean = 'and'): EloquentBuilder | QueryBuilder
     {
-        $operator = ConnectionDriver::name($query->getConnection()) === 'pgsql'
-            ? 'ILIKE'
-            : 'LIKE';
-
-        $query->whereRaw(new IdentifierExpression("%s {$operator} ? " . self::escapeClause($query), [$column]), [$pattern], $boolean);
+        $query->whereRaw(new IdentifierExpression('%s ILIKE ? ' . self::escapeClause(), [$column]), [$pattern], $boolean);
 
         return $query;
     }

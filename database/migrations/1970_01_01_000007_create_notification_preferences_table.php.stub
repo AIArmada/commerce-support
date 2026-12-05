@@ -10,9 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $jsonType = commerce_json_column_type('commerce-support', 'jsonb');
-
-        commerce_schema_create_if_missing(config('commerce-support.database.tables.notification_preferences', 'notification_preferences'), function (Blueprint $table) use ($jsonType): void {
+        commerce_schema_create_if_missing(config('commerce-support.database.tables.notification_preferences', 'notification_preferences'), function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('user_type')->index();
             $table->string('user_id')->index();
@@ -23,9 +21,9 @@ return new class extends Migration
             $table->time('quiet_hours_end')->nullable();
             $table->string('digest_frequency')->default('instant')->index();
             $table->time('digest_delivery_time')->nullable();
-            $table->{$jsonType}('channels_ordering')->nullable();
-            $table->{$jsonType}('fallback_channels')->nullable();
-            $table->{$jsonType}('meta')->nullable();
+            $table->jsonb('channels_ordering')->nullable();
+            $table->jsonb('fallback_channels')->nullable();
+            $table->jsonb('meta')->nullable();
             $table->timestampsTz();
 
             $table->index(['user_type', 'user_id', 'category']);

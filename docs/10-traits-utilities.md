@@ -21,7 +21,7 @@ Callers retain their own candidate fields, comparability rules, minimum scores, 
 
 ## LikeSearch
 
-`LikeSearch` builds LIKE predicates for user-supplied search input with explicit, driver-aware escaping. Never interpolate `%{$search}%` by hand: unescaped input lets `%` and `_` act as wildcards, and hand-rolled backslash escaping matches nothing on SQLite (no default escape character). These helpers keep the escaping and the `ESCAPE` declaration in one place:
+`LikeSearch` builds LIKE predicates for user-supplied search input with explicit escaping. Never interpolate `%{$search}%` by hand: unescaped input lets `%` and `_` act as wildcards. These helpers keep the escaping and the `ESCAPE` declaration in one place:
 
 ```php
 use AIArmada\CommerceSupport\Support\LikeSearch;
@@ -36,14 +36,14 @@ LikeSearch::startsWith($search); // escaped%
 LikeSearch::endsWith($search);   // %escaped
 ```
 
-For raw expressions, use `LikeSearch::escape($value)` for the pattern and append `LikeSearch::escapeClause($source)` so PostgreSQL, SQLite, SQL Server, MySQL, and MariaDB get the correct escape literal:
+For raw expressions, use `LikeSearch::escape($value)` for the pattern and append `LikeSearch::escapeClause()` to use the correct PostgreSQL escape literal:
 
 ```php
-$escape = LikeSearch::escapeClause($query);
+$escape = LikeSearch::escapeClause();
 $query->whereRaw("LOWER(name) LIKE ? {$escape}", [mb_strtolower(LikeSearch::contains($search))]);
 ```
 
-On Postgres the builder helpers emit `ILIKE`, so search is case-insensitive on every driver.
+The builder helpers emit PostgreSQL `ILIKE` for case-insensitive search.
 
 ## Contract Test Traits
 
@@ -347,40 +347,9 @@ MoneyNormalizer::format(9999, 'MYR');  // RM99.99
 Normalize those external values at their integration boundary first, then pass
 the resulting integer minor units to the shared helper.
 
-## JSON Column Helper
+## JSONB Columns
 
-Get the appropriate JSON column type for your database:
-
-```php
-use function AIArmada\CommerceSupport\commerce_json_column_type;
-
-// In migrations
-Schema::create('products', function (Blueprint $table) {
-    $table->uuid('id')->primary();
-    $table->{commerce_json_column_type('products')}('metadata');
-});
-```
-
-### Configuration
-
-Pass the package config key as the first argument. Resolution order:
-
-1. env `{PACKAGE}_JSON_COLUMN_TYPE` (for example `PRODUCTS_JSON_COLUMN_TYPE`)
-2. env `COMMERCE_JSON_COLUMN_TYPE`
-3. `config('{package}.database.json_column_type')`
-4. the `$default` argument (`'jsonb'` when omitted)
-
-```php
-// config/products.php
-return [
-    'database' => [
-        'json_column_type' => 'json', // or 'text' for SQLite
-    ],
-];
-```
-
-> **warning**
-> The helper does not read `commerce-support.database.json_column_type`. That key configures this package's own migrations only; pass your own package key, or set the `COMMERCE_JSON_COLUMN_TYPE` env var for a global override.
+Use `$table->jsonb('metadata')` directly in migrations. PostgreSQL JSONB is mandatory.
 
 ## OwnerContext
 

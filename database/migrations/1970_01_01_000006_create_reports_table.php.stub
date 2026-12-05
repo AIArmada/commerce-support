@@ -10,9 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $jsonType = commerce_json_column_type('commerce-support', 'jsonb');
-
-        commerce_schema_create_if_missing(config('commerce-support.database.tables.reports', 'reports'), function (Blueprint $table) use ($jsonType): void {
+        commerce_schema_create_if_missing(config('commerce-support.database.tables.reports', 'reports'), function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('reportable_type')->index();
             $table->string('reportable_id')->index();
@@ -32,7 +30,7 @@ return new class extends Migration
             $table->timestampTz('archived_at')->nullable();
             $table->text('resolution')->nullable();
             $table->text('internal_notes')->nullable();
-            $table->{$jsonType}('metadata')->nullable();
+            $table->jsonb('metadata')->nullable();
             $table->timestampsTz();
 
             $table->index(['reportable_type', 'reportable_id']);

@@ -7,43 +7,6 @@ use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Schema;
 
-if (! function_exists('commerce_json_column_type')) {
-    /**
-     * Resolve the preferred JSON column type for a package.
-     *
-     * @param  string|null  $packageKey  e.g. 'vouchers', 'chip', 'docs' (used to read {PKG}_JSON_COLUMN_TYPE)
-     * @param  string  $default  Fallback when no package configuration is available
-     */
-    function commerce_json_column_type(?string $packageKey = null, string $default = 'jsonb'): string
-    {
-        $global = getenv('COMMERCE_JSON_COLUMN_TYPE');
-
-        if ($packageKey !== null) {
-            $normalizedPackageKey = str_replace('-', '_', $packageKey);
-            $envKey = mb_strtoupper($normalizedPackageKey) . '_JSON_COLUMN_TYPE';
-            $packageSpecific = getenv($envKey);
-
-            if (is_string($packageSpecific) && $packageSpecific !== '') {
-                return $packageSpecific;
-            }
-        }
-
-        if (is_string($global) && $global !== '') {
-            return $global;
-        }
-
-        if ($packageKey !== null) {
-            $configured = config($packageKey . '.database.json_column_type');
-
-            if (is_string($configured) && $configured !== '') {
-                return $configured;
-            }
-        }
-
-        return $default;
-    }
-}
-
 if (! function_exists('commerce_morph_key')) {
     /**
      * Add a nullable morph ID using Laravel's configured default morph key type.

@@ -346,8 +346,7 @@ final class ProcessWebhookCallAction
     {
         $state = (string) ($e->errorInfo[0] ?? $e->getCode());
 
-        return $state === '23505' || ($state === '23000'
-            && preg_match('/unique|duplicate/i', (string) ($e->errorInfo[2] ?? '')) === 1);
+        return $state === '23505';
     }
 
     /**

@@ -17,14 +17,12 @@ return new class extends Migration
             return;
         }
 
-        $jsonType = commerce_json_column_type('commerce-support', 'jsonb');
-
-        commerce_schema_create_if_missing($tags, function (Blueprint $table) use ($jsonType): void {
+        commerce_schema_create_if_missing($tags, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('type')->nullable()->index();
-            $table->{$jsonType}('name');
-            $table->{$jsonType}('slug')->nullable();
-            $table->{$jsonType}('description')->nullable();
+            $table->jsonb('name');
+            $table->jsonb('slug')->nullable();
+            $table->jsonb('description')->nullable();
             $table->unsignedInteger('order_column')->nullable();
             $table->timestampsTz();
         });

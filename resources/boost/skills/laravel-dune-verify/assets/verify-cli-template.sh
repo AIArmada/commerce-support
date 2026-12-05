@@ -7,7 +7,7 @@ set -euo pipefail
 APP_URL="${VERIFY_APP_URL:-http://127.0.0.1:8099}"
 ARTIFACT_DIR="${VERIFY_ARTIFACT_DIR:-storage/verify-artifacts}"
 PID_FILE="${VERIFY_PID_FILE:-/tmp/arch-verify-server.pid}"
-DB_FILE="${VERIFY_DB_FILE:-/tmp/arch-verify.sqlite}"
+DB_NAME="${VERIFY_DB_NAME:-}"
 
 usage() {
   cat <<EOF
@@ -23,16 +23,28 @@ Commands:
 EOF
 }
 
+verify_database() {
+  if [[ ! "$DB_NAME" =~ ^commerce_verify_[a-z0-9_]+$ ]]; then
+    echo 'Set VERIFY_DB_NAME to a pre-provisioned disposable commerce_verify_* database.' >&2
+    exit 2
+  fi
+}
+
+artisan() {
+  verify_database
+  APP_ENV=testing DB_URL= DB_CONNECTION=pgsql DB_DATABASE="$DB_NAME" php artisan "$@"
+}
+
 cmd_launch() {
+  verify_database
   mkdir -p "$ARTIFACT_DIR"
-  rm -f "$DB_FILE"
-  touch "$DB_FILE"
-  DB_CONNECTION=sqlite DB_DATABASE="$DB_FILE" php artisan migrate:fresh --seed --force >/dev/null
-  DB_CONNECTION=sqlite DB_DATABASE="$DB_FILE" php artisan serve --host=127.0.0.1 --port="${APP_URL##*:}" >/tmp/arch-verify-serve.log 2>&1 &
+  artisan config:clear >/dev/null
+  artisan migrate:fresh --seed --force >/dev/null
+  APP_ENV=testing DB_URL= DB_CONNECTION=pgsql DB_DATABASE="$DB_NAME" php artisan serve --host=127.0.0.1 --port="${APP_URL##*:}" >/tmp/arch-verify-serve.log 2>&1 &
   echo $! > "$PID_FILE"
   for _ in $(seq 1 30); do
     if curl -fsS "$APP_URL/up" >/dev/null 2>&1 || curl -fsS "$APP_URL" >/dev/null 2>&1; then
-      printf '{"status":"ready","url":"%s","pid":%s,"db":"%s"}\n' "$APP_URL" "$(cat "$PID_FILE")" "$DB_FILE"
+      printf '{"status":"ready","url":"%s","pid":%s,"db":"%s"}\n' "$APP_URL" "$(cat "$PID_FILE")" "$DB_NAME"
       return 0
     fi
     sleep 0.25
@@ -49,8 +61,8 @@ cmd_doctor() {
     pid_ok="true"
   fi
   http_code="$(curl -sS -o /dev/null -w '%{http_code}' "$APP_URL/up" 2>/dev/null || echo 000)"
-  printf '{"url":"%s","git_rev":"%s","managed_pid_alive":%s,"http_up_code":"%s","db_exists":%s}\n' \
-    "$APP_URL" "$rev" "$pid_ok" "$http_code" "$([[ -f "$DB_FILE" ]] && echo true || echo false)"
+  printf '{"url":"%s","git_rev":"%s","managed_pid_alive":%s,"http_up_code":"%s","db":"%s"}\n' \
+    "$APP_URL" "$rev" "$pid_ok" "$http_code" "$DB_NAME"
   [[ "$pid_ok" == "true" && "$http_code" =~ ^[23] ]]
 }
 
@@ -65,11 +77,11 @@ cmd_http() {
 }
 
 cmd_cache_check() {
-  php artisan optimize:clear >/dev/null
-  php artisan platform:cache
-  php artisan route:cache
-  php artisan config:cache
-  php artisan optimize:clear >/dev/null
+  artisan optimize:clear >/dev/null
+  artisan platform:cache
+  artisan route:cache
+  artisan config:cache
+  artisan optimize:clear >/dev/null
   echo '{"cache_check":"passed"}'
 }
 
@@ -82,7 +94,6 @@ cmd_cleanup() {
     fi
     rm -f "$PID_FILE"
   fi
-  rm -f "$DB_FILE"
   printf '{"cleaned":true,"artifacts_preserved":"%s"}\n' "$ARTIFACT_DIR"
 }
 

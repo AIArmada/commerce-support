@@ -127,25 +127,6 @@ final class SetupCommand extends Command
             }
         }
 
-        if (confirm('Configure Commerce database settings?', default: false)) {
-            $isPostgres = confirm(
-                label: 'Are you using PostgreSQL?',
-                default: false
-            );
-
-            if ($isPostgres) {
-                $useJsonb = confirm(
-                    label: 'Use JSONB instead of JSON?',
-                    default: true,
-                    hint: 'JSONB offers better performance and indexing capabilities'
-                );
-
-                $updates['COMMERCE_JSON_COLUMN_TYPE'] = $useJsonb ? 'jsonb' : 'json';
-            } else {
-                $updates['COMMERCE_JSON_COLUMN_TYPE'] = 'json';
-            }
-        }
-
         if (empty($updates)) {
             warning('No configuration changes made.');
 

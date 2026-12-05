@@ -22,7 +22,6 @@ return [
     'database' => [
         // Morph key type: 'uuid', 'ulid', or 'int'
         'morph_key_type' => env('COMMERCE_MORPH_KEY_TYPE', 'uuid'),
-        'json_column_type' => env('COMMERCE_SUPPORT_JSON_COLUMN_TYPE', 'jsonb'),
         'tables' => [
             'saved_searches' => env('COMMERCE_SUPPORT_TABLE_SAVED_SEARCHES', 'saved_searches'),
             'reports' => env('COMMERCE_SUPPORT_TABLE_REPORTS', 'reports'),
@@ -121,26 +120,6 @@ Controls the Schema default morph key type for polymorphic relationships. It app
     'morph_key_type' => 'uuid',
 ],
 ```
-
-#### `json_column_type`
-
-JSON column type used by this package's own migrations. Leave it as the default
-unless your driver cannot handle the value.
-
-**Default:** `jsonb`
-
-```php
-'database' => [
-    'json_column_type' => 'json',
-],
-```
-
-`commerce_json_column_type()` resolves the column type in this order, and falls
-back to this key when neither env var is set:
-
-1. `{PACKAGE}_JSON_COLUMN_TYPE` (for example `DOCS_JSON_COLUMN_TYPE`)
-2. `COMMERCE_JSON_COLUMN_TYPE`
-3. `config('{package}.database.json_column_type')`
 
 #### `tables`
 
@@ -369,8 +348,6 @@ Supported item keys are `visible`, `hidden`, `group`, `parent_item`, and `sort`.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `COMMERCE_MORPH_KEY_TYPE` | `uuid` | Polymorphic key type |
-| `COMMERCE_SUPPORT_JSON_COLUMN_TYPE` | `jsonb` | Package-specific JSON column type override for `commerce-support` |
-| `COMMERCE_JSON_COLUMN_TYPE` | `jsonb` | Shared fallback JSON column type used across commerce packages |
 | `COMMERCE_SUPPORT_TABLE_LANGUAGES` | `languages` | Shared language reference table |
 | `COMMERCE_SUPPORT_TABLE_CURRENCIES` | `currencies` | Shared currency reference table |
 | `COMMERCE_SUPPORT_TABLE_TIMEZONES` | `timezones` | Shared timezone reference table |
@@ -391,21 +368,9 @@ Supported item keys are `visible`, `hidden`, `group`, `parent_item`, and `sort`.
 | `COMMERCE_SUPPORT_TABLE_TAGS` | `tags` | Shared tag table |
 | `COMMERCE_SUPPORT_TABLE_TAGGABLES` | `taggables` | Shared taggable pivot table |
 
-## JSON Column Type Helper
+## JSONB columns
 
-Use the global helper for consistent JSON column types:
-
-```php
-// In migrations
-$table->addColumn(
-    commerce_json_column_type('cart'), // Uses CART_JSON_COLUMN_TYPE or COMMERCE_JSON_COLUMN_TYPE
-    'items'
-);
-
-// Package-specific override
-// Set CART_JSON_COLUMN_TYPE=jsonb for just the cart package
-// Set COMMERCE_JSON_COLUMN_TYPE=jsonb for all packages
-```
+Use `$table->jsonb('items')` directly in migrations.
 
 ## Per-Package Configuration
 

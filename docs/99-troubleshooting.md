@@ -358,16 +358,9 @@ php artisan migrate:status
 php artisan migrate:fresh
 ```
 
-### Wrong JSON Column Type
+### JSONB column mismatch
 
-**Cause:** SQLite doesn't support native JSON.
-
-```php
-// In config
-'database' => [
-    'json_column_type' => env('DB_CONNECTION') === 'sqlite' ? 'text' : 'json',
-],
-```
+Ensure the schema was created from the current PostgreSQL migrations.
 
 ## Performance Issues
 
