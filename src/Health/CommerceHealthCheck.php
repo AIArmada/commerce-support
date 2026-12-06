@@ -64,13 +64,7 @@ abstract class CommerceHealthCheck extends Check
      */
     protected function success(string $message = 'OK', array $meta = []): Result
     {
-        $result = Result::make()->ok($message);
-
-        foreach ($meta as $key => $value) {
-            $result->meta([$key => $value]);
-        }
-
-        return $result;
+        return Result::make()->ok($message)->meta($meta);
     }
 
     /**
@@ -80,13 +74,7 @@ abstract class CommerceHealthCheck extends Check
      */
     protected function failure(string $message, array $meta = []): Result
     {
-        $result = Result::make()->failed($message);
-
-        foreach ($meta as $key => $value) {
-            $result->meta([$key => $value]);
-        }
-
-        return $result;
+        return Result::make()->failed($message)->meta($meta);
     }
 
     /**
@@ -96,12 +84,6 @@ abstract class CommerceHealthCheck extends Check
      */
     protected function warning(string $message, array $meta = []): Result
     {
-        $result = Result::make()->warning($message);
-
-        foreach ($meta as $key => $value) {
-            $result->meta([$key => $value]);
-        }
-
-        return $result;
+        return Result::make()->warning($message)->meta($meta);
     }
 }
