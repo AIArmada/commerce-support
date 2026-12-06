@@ -9,16 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use InvalidArgumentException;
 
-/**
- * Batch-friendly programmatic unique-slug builder for any model with a `slug` column.
- *
- * This complements `spatie/laravel-sluggable` (model-event generation) rather than
- * replacing it: use it for explicit programmatic flows such as bulk imports,
- * console backfills, and save actions that assemble slugs from several parts.
- * Existing slugs are preloaded in one query and resolved in memory, and the
- * LIKE lookup uses {@see LikeSearch} so drivers share the same escaping
- * (ILIKE on pgsql, which errs toward uniqueness on case variants).
- */
 final class UniqueSlug
 {
     private const int MAX_SLUG_LENGTH = 200;
