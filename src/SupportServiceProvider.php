@@ -75,6 +75,7 @@ final class SupportServiceProvider extends PackageServiceProvider
                 '1970_01_01_000008_create_languages_table',
                 '1970_01_01_000009_create_currencies_table',
                 '1970_01_01_000010_create_timezones_table',
+                '1970_01_01_000011_create_slug_redirects_table',
             ])
             ->hasCommands([
                 Commands\SetupCommand::class,

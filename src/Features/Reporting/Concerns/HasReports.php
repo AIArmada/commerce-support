@@ -11,6 +11,6 @@ trait HasReports
 {
     public function reports(): MorphMany
     {
-        return $this->morphMany(Report::class, 'reportable');
+        return $this->morphMany(app(Report::class)::class, 'reportable');
     }
 }

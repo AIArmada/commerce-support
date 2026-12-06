@@ -7,19 +7,17 @@ namespace AIArmada\CommerceSupport\Features\Reporting\Api;
 enum ReportStatus: string
 {
     case Open = 'open';
-    case UnderReview = 'under_review';
+    case Triaged = 'triaged';
     case Resolved = 'resolved';
-    case Rejected = 'rejected';
-    case Archived = 'archived';
+    case Dismissed = 'dismissed';
 
     public function label(): string
     {
         return match ($this) {
             self::Open => 'Open',
-            self::UnderReview => 'Under Review',
+            self::Triaged => 'Triaged',
             self::Resolved => 'Resolved',
-            self::Rejected => 'Rejected',
-            self::Archived => 'Archived',
+            self::Dismissed => 'Dismissed',
         };
     }
 }

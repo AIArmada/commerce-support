@@ -18,9 +18,13 @@ use Illuminate\Support\Carbon;
  * @property string|null $searchable_type
  * @property string|null $searchable_id
  * @property string $name
- * @property array<array-key, mixed>|null $query
+ * @property string|null $query
  * @property array<array-key, mixed>|null $filters
  * @property array<array-key, mixed>|null $meta
+ * @property int|null $radius_km
+ * @property float|null $lat
+ * @property float|null $lng
+ * @property string $notify
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Model|Eloquent $user
@@ -40,7 +44,11 @@ class SavedSearch extends Model
     protected $fillable = [
         'name',
         'query', 'filters',
-        'meta',
+        'meta', 'radius_km', 'lat', 'lng', 'notify',
+    ];
+
+    protected $attributes = [
+        'notify' => 'daily',
     ];
 
     public function getTable(): string
@@ -51,9 +59,11 @@ class SavedSearch extends Model
     protected function casts(): array
     {
         return [
-            'query' => 'array',
             'filters' => 'array',
             'meta' => 'array',
+            'radius_km' => 'integer',
+            'lat' => 'float',
+            'lng' => 'float',
         ];
     }
 
