@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- PHP 8.2+ (tested on PHP 8.5), Laravel 11 / 12 / 13, Python 3.9+ (stdlib only for scaffolding scripts).
+- PHP 8.2+ (tested on PHP 8.6), Laravel 11 / 12 / 13, Python 3.9+ (stdlib only for scaffolding scripts).
 - Dev dependencies:
   ```sh
   composer require --dev 'nikic/php-parser:^5' 'phpstan/phpstan:^2.3' 'larastan/larastan:^3.14'
