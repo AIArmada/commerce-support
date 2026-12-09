@@ -20,31 +20,9 @@ The service provider auto-registers via Laravel package discovery.
 
 ## AI Guidelines and Skills
 
-This package ships Laravel Dune guidelines and skills in `resources/boost/`. Boost discovers them
-from the Composer package metadata when it runs `boost:install` or `boost:update`, so no publishing
-step is required:
+Commerce Support ships only its own integration guidance and development skill in `resources/boost/`. Laravel Boost can discover these resources when configured to include `aiarmada/commerce-support`.
 
-- `resources/boost/guidelines/laravel-dune.blade.php` — the Dune architecture guideline.
-- `resources/boost/guidelines/rules/laravel-dune.blade.php` — path-scoped Dune rules, shipped as
-  `@scoped` blocks so Boost extracts them into `.ai/rules/boost/` when
-  `boost.rules.scoped_guidelines` is enabled, and otherwise renders them inline.
-- `resources/boost/skills/laravel-dune`, `laravel-dune-convert`, `laravel-dune-correct`,
-  `laravel-dune-verify`, and `laravel-dune-package` — the five Dune agent skills.
-  The package skill includes scaffolding, layout promotion, custom PSR-4 source directory,
-  and inventory tools for focused and modular Composer packages.
-
-To opt a standalone Laravel application into Dune, add this package to the application's
-`boost.json` `packages` array. The Dune conventions apply to application-owned features.
-Commerce package development uses the monorepo's root Dune guidance. Boost skips the standalone
-guidelines and scoped rules when the Composer root package is `aiarmada/commerce`.
-
-```json
-{
-    "packages": [
-        "aiarmada/commerce-support"
-    ]
-}
-```
+Architecture governance is independent of Commerce Support. Applications and standalone packages that choose Dune install `aiarmada/dune` directly as a development dependency and follow its own installation instructions. Commerce Support does not install or publish Dune.
 
 ## Publish Configuration
 
