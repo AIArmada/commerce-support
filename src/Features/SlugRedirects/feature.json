@@ -1,14 +1,7 @@
 {
   "schema": 1,
   "name": "SlugRedirects",
-  "owns": {
-    "table:slug_redirects": [
-      "AIArmada\\CommerceSupport\\Features\\SlugRedirects\\Actions\\SaveSlugRedirectAction",
-      "AIArmada\\CommerceSupport\\Features\\SlugRedirects\\Actions\\RecordSlugRedirectAction",
-      "AIArmada\\CommerceSupport\\Features\\SlugRedirects\\Actions\\MarkSlugRedirectUsedAction",
-      "AIArmada\\CommerceSupport\\Features\\SlugRedirects\\Actions\\DeleteSlugRedirectAction",
-      "AIArmada\\CommerceSupport\\Features\\SlugRedirects\\Actions\\PurgeSlugRedirectsAction"
-    ]
-  },
-  "extensions": {}
+  "owns": [
+    "table:slug_redirects"
+  ]
 }

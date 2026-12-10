@@ -1,14 +1,7 @@
 {
   "schema": 1,
   "name": "Reporting",
-  "owns": {
-    "table:reports": [
-      "AIArmada\\CommerceSupport\\Features\\Reporting\\Actions\\CreateReport",
-      "AIArmada\\CommerceSupport\\Features\\Reporting\\Actions\\TransitionReport",
-      "AIArmada\\CommerceSupport\\Features\\Reporting\\Actions\\ManageReportActorLifecycleAction",
-      "AIArmada\\CommerceSupport\\Features\\Reporting\\Actions\\UpdateReport",
-      "AIArmada\\CommerceSupport\\Features\\Reporting\\Actions\\DeleteReports"
-    ]
-  },
-  "extensions": {}
+  "owns": [
+    "table:reports"
+  ]
 }

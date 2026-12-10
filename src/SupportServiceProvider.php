@@ -10,9 +10,6 @@ use AIArmada\CommerceSupport\Contracts\Payment\PaymentSubjectResolverInterface;
 use AIArmada\CommerceSupport\Contracts\PublicDnsResolver;
 use AIArmada\CommerceSupport\Drivers\Http\PinnedHttpClient;
 use AIArmada\CommerceSupport\Drivers\SystemPublicDnsResolver;
-use AIArmada\CommerceSupport\Platform\ExtensionRegistry;
-use AIArmada\CommerceSupport\Platform\FeatureCatalog;
-use AIArmada\CommerceSupport\Platform\FeatureModule;
 use AIArmada\CommerceSupport\Support\AuditableModelRegistry;
 use AIArmada\CommerceSupport\Support\ConditionalMigrationLoader;
 use AIArmada\CommerceSupport\Support\CurrencyConverter;
@@ -60,9 +57,6 @@ use Spatie\WebhookClient\WebhookClientServiceProvider;
  */
 final class SupportServiceProvider extends PackageServiceProvider
 {
-    /** @var array<string, FeatureModule>|null */
-    private ?array $featureModules = null;
-
     public function configurePackage(Package $package): void
     {
         $package
@@ -101,17 +95,9 @@ final class SupportServiceProvider extends PackageServiceProvider
         $this->registerTargetingEngine();
         $this->registerPinnedHttpTransport();
         $this->registerOctaneListeners();
-        $catalog = FeatureCatalog::load(dirname(__DIR__), __NAMESPACE__);
-        $this->app->singleton(ExtensionRegistry::class, fn ($app): ExtensionRegistry => new ExtensionRegistry($app, $catalog['extensions']));
-
-        $this->featureModules = [];
-
-        foreach (array_keys($catalog['features']) as $feature) {
-            $module = $this->featureModule($feature);
-            $module->register($this->app);
-
-            $this->featureModules[$feature] = $module;
-        }
+        $this->app->register(Features\ReferenceData\FeatureServiceProvider::class);
+        $this->app->register(Features\SignedDownloads\FeatureServiceProvider::class);
+        $this->app->register(Features\Webhooks\FeatureServiceProvider::class);
     }
 
     private function registerOctaneListeners(): void
@@ -460,25 +446,6 @@ final class SupportServiceProvider extends PackageServiceProvider
         $this->app->singleton(TargetingEngineInterface::class, function (): TargetingEngineInterface {
             return new TargetingEngine;
         });
-    }
-
-    public function packageBooted(): void
-    {
-        foreach ($this->featureModules ?? [] as $module) {
-            $module->boot($this->app);
-        }
-    }
-
-    private function featureModule(string $feature): FeatureModule
-    {
-        $class = __NAMESPACE__ . '\\Features\\' . $feature . '\\FeatureModule';
-        $module = $this->app->make($class);
-
-        if (! $module instanceof FeatureModule) {
-            throw new RuntimeException("Invalid feature module [{$class}].");
-        }
-
-        return $module;
     }
 
     private function registerPaymentSubjectResolver(): void
