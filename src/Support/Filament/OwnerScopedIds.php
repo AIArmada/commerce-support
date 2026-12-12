@@ -81,9 +81,6 @@ final class OwnerScopedIds
         return $allowed;
     }
 
-    /**
-     * @param  class-string<Model>  $modelClass
-     */
     private static function resolveConfig(string $modelClass, ?string $configKey = null): OwnerScopeConfig
     {
         if (! is_a($modelClass, Model::class, true)) {

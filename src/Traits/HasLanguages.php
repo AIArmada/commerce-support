@@ -25,7 +25,11 @@ trait HasLanguages
 
     public function addLanguage(string $code): void
     {
-        $languages = $this->languages ?? [];
+        $languages = $this->getAttribute('languages');
+
+        if (! is_array($languages)) {
+            $languages = [];
+        }
 
         if (! in_array($code, $languages, true)) {
             $languages[] = $code;

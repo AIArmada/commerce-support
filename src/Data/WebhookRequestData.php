@@ -11,7 +11,7 @@ final readonly class WebhookRequestData
     /** @var array<string, list<string>> */
     public array $headers;
 
-    /** @param array<string, list<string>> $headers */
+    /** @param array<string, mixed> $headers */
     public function __construct(public string $body, array $headers = [])
     {
         $normalized = [];
@@ -19,7 +19,7 @@ final readonly class WebhookRequestData
         foreach ($headers as $name => $values) {
             $key = mb_strtolower($name);
 
-            if ($key === '' || ! array_is_list($values)) {
+            if ($key === '' || ! is_array($values) || ! array_is_list($values)) {
                 throw new InvalidArgumentException('Invalid webhook header.');
             }
 

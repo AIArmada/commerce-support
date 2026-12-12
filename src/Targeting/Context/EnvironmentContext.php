@@ -155,7 +155,7 @@ readonly class EnvironmentContext
                 ?? $request->header('X-Sales-Channel');
 
             if ($channel !== null) {
-                return is_array($channel) ? $channel[0] : $channel;
+                return $channel;
             }
         }
 
@@ -195,7 +195,7 @@ readonly class EnvironmentContext
                 ?? $request->header('X-Geo-Country');
 
             if ($country !== null) {
-                return is_array($country) ? $country[0] : $country;
+                return $country;
             }
         }
 
@@ -215,7 +215,7 @@ readonly class EnvironmentContext
                 ?? $request->header('X-Geo-Region');
 
             if ($region !== null) {
-                return is_array($region) ? $region[0] : $region;
+                return $region;
             }
         }
 
@@ -235,7 +235,7 @@ readonly class EnvironmentContext
                 ?? $request->header('X-Geo-City');
 
             if ($city !== null) {
-                return is_array($city) ? $city[0] : $city;
+                return $city;
             }
         }
 
@@ -252,7 +252,7 @@ readonly class EnvironmentContext
         if (self::trustProxyHeaders()) {
             $timezone = $request->header('X-Timezone');
             if ($timezone !== null) {
-                return is_array($timezone) ? $timezone[0] : $timezone;
+                return $timezone;
             }
         }
 
@@ -268,7 +268,7 @@ readonly class EnvironmentContext
 
         $referer = $request->header('Referer');
         if ($referer !== null) {
-            return is_array($referer) ? $referer[0] : $referer;
+            return $referer;
         }
 
         return null;

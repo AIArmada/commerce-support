@@ -49,7 +49,7 @@ class TargetingEngine implements TargetingEngineInterface
     }
 
     /**
-     * @param  iterable<TargetingRuleEvaluator>  $taggedEvaluators
+     * @param  iterable<mixed>  $taggedEvaluators
      */
     public function registerEvaluatorsFromContainer(iterable $taggedEvaluators): self
     {
@@ -101,7 +101,7 @@ class TargetingEngine implements TargetingEngineInterface
     /**
      * Evaluate with ALL mode - all rules must pass.
      *
-     * @param  array<int, array<string, mixed>>  $rules
+     * @param  array<int, mixed>  $rules
      */
     public function evaluateAll(array $rules, TargetingContextInterface $context): bool
     {
@@ -125,7 +125,7 @@ class TargetingEngine implements TargetingEngineInterface
     /**
      * Evaluate with ANY mode - at least one rule must pass.
      *
-     * @param  array<int, array<string, mixed>>  $rules
+     * @param  array<int, mixed>  $rules
      */
     public function evaluateAny(array $rules, TargetingContextInterface $context): bool
     {

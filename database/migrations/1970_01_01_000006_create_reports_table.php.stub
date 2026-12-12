@@ -10,7 +10,13 @@ return new class extends Migration
 {
     public function up(): void
     {
-        commerce_schema_create_if_missing(config('commerce-support.database.tables.reports', 'reports'), function (Blueprint $table): void {
+        $tableName = config('commerce-support.database.tables.reports', 'reports');
+
+        if (Schema::hasTable($tableName)) {
+            return;
+        }
+
+        Schema::create($tableName, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('reportable_type')->index();
             $table->string('reportable_id')->index();

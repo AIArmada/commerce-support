@@ -157,7 +157,7 @@ final class PublicHttpUrlGuard
         $validated = [];
 
         foreach ($addresses as $address) {
-            if (! is_string($address) || ! $this->isPublicIp($address)) {
+            if (! $this->isPublicAddress($address)) {
                 throw new InvalidArgumentException('Outbound URL host must resolve exclusively to public IP addresses.');
             }
 
@@ -221,8 +221,10 @@ final class PublicHttpUrlGuard
         $ip = null;
 
         foreach ($addresses as $address) {
-            if (is_string($address) && filter_var($address, FILTER_VALIDATE_IP) !== false) {
-                $ip = $address;
+            $candidate = self::ipAddress($address);
+
+            if ($candidate !== null) {
+                $ip = $candidate;
 
                 break;
             }
@@ -249,6 +251,16 @@ final class PublicHttpUrlGuard
             selectedIp: $ip,
             isIpLiteral: false,
         );
+    }
+
+    private function isPublicAddress(mixed $address): bool
+    {
+        return is_string($address) && $this->isPublicIp($address);
+    }
+
+    private static function ipAddress(mixed $address): ?string
+    {
+        return is_string($address) && filter_var($address, FILTER_VALIDATE_IP) !== false ? $address : null;
     }
 
     private function isPublicIp(string $ip): bool

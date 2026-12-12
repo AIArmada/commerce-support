@@ -37,6 +37,13 @@ final class MoneyFormatter
         'CAD' => 'C$',
     ];
 
+    public static function formatBasisPoints(int $basisPoints): string
+    {
+        $percentage = $basisPoints / 100;
+
+        return mb_rtrim(mb_rtrim(number_format($percentage, 2), '0'), '.') . '%';
+    }
+
     public static function formatMinor(int $amountInMinorUnits, ?string $currency = null, ?int $precision = null): string
     {
         $currency = self::normalizeCurrency($currency);

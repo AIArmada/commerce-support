@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\Schema\Builder as SchemaBuilder;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
-use Illuminate\Support\Facades\Schema;
 
 if (! function_exists('commerce_morph_key')) {
     /**
@@ -28,22 +27,6 @@ if (! function_exists('commerce_morph_key')) {
         }
 
         $table->unsignedBigInteger($column)->nullable();
-    }
-}
-
-if (! function_exists('commerce_schema_create_if_missing')) {
-    /**
-     * Create a table only when it does not already exist.
-     *
-     * @param  Closure(Blueprint): void  $callback
-     */
-    function commerce_schema_create_if_missing(string $table, Closure $callback): void
-    {
-        if (Schema::hasTable($table)) {
-            return;
-        }
-
-        Schema::create($table, $callback);
     }
 }
 

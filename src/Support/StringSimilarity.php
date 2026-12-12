@@ -25,9 +25,7 @@ final class StringSimilarity
         }
 
         $maxLength = max(mb_strlen($search), mb_strlen($candidate));
-        $distanceScore = $maxLength === 0
-            ? 0.0
-            : 1 - (levenshtein($search, $candidate) / $maxLength);
+        $distanceScore = 1 - (levenshtein($search, $candidate) / $maxLength);
 
         similar_text($search, $candidate, $similarityPercent);
         $similarityScore = $similarityPercent / 100;

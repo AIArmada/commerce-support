@@ -92,10 +92,6 @@ final class CrossConnectionTransaction
             throw $failure;
         }
 
-        if ($result === []) {
-            throw new LogicException('Transaction completed without a result.');
-        }
-
         return $result[0];
     }
 }

@@ -160,7 +160,7 @@ trait HasCommerceAudit
             if ($beforeHasValue && $afterHasValue && PayloadDiff::equal(
                 $before[$attribute],
                 $after[$attribute],
-                is_string($attribute) ? $attribute : null,
+                $attribute,
             )) {
                 continue;
             }
@@ -225,19 +225,31 @@ trait HasCommerceAudit
      */
     public function restoreToAuditState($audit, bool $old = true): bool
     {
+        $key = $this->getKey();
+        $auditKey = $audit->auditable_id;
+
+        if (! $this->exists || $this->getMorphClass() !== $audit->auditable_type
+            || $key === null || $auditKey === null || (string) $key === '' || (string) $key !== (string) $auditKey) {
+            return false;
+        }
+
         $values = $old ? $audit->old_values : $audit->new_values;
 
         if (empty($values)) {
             return false;
         }
 
+        $sensitiveFields = $this->getSensitiveFields();
+        $restored = false;
+
         foreach ($values as $attribute => $value) {
-            if ($this->isFillable($attribute)) {
+            if ($this->isFillable($attribute) && ! in_array($attribute, $sensitiveFields, true) && $value !== '[REDACTED]') {
                 $this->setAttribute($attribute, $value);
+                $restored = true;
             }
         }
 
-        return $this->save();
+        return $restored && $this->save();
     }
 
     /**

@@ -167,6 +167,11 @@ final class CompositeComponents
         return $components;
     }
 
+    private static function multiplyComponentQuantity(int $componentQuantity, int $quantity): mixed
+    {
+        return $componentQuantity * $quantity;
+    }
+
     /**
      * @param  list<Component>  $components
      * @return list<Component>
@@ -174,7 +179,7 @@ final class CompositeComponents
     public static function expand(array $components, int $quantity): array
     {
         foreach ($components as &$component) {
-            $expanded = $component['quantity'] * $quantity;
+            $expanded = self::multiplyComponentQuantity($component['quantity'], $quantity);
 
             if (! is_int($expanded) || $expanded < 1) {
                 throw new InvalidArgumentException('Invalid expanded composite component quantity.');

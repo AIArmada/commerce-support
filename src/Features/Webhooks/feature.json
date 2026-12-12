@@ -5,6 +5,9 @@
     "table:webhook_calls"
   ],
   "exports": [
-    "FeatureServiceProvider.php"
+    "EntryPoints/CommerceWebhookProcessor.php",
+    "EntryPoints/CommerceWebhookProfile.php",
+    "FeatureServiceProvider.php",
+    "EntryPoints/CommerceSignatureValidator.php"
   ]
 }

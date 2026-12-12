@@ -7,6 +7,9 @@
     "table:timezones"
   ],
   "exports": [
-    "FeatureServiceProvider.php"
+    "FeatureServiceProvider.php",
+    "Models/Currency.php",
+    "Models/Language.php",
+    "Models/Timezone.php"
   ]
 }

@@ -17,7 +17,7 @@ return new class extends Migration
             return;
         }
 
-        commerce_schema_create_if_missing($tags, function (Blueprint $table): void {
+        Schema::create($tags, function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('type')->nullable()->index();
             $table->jsonb('name');
@@ -27,7 +27,11 @@ return new class extends Migration
             $table->timestampsTz();
         });
 
-        commerce_schema_create_if_missing($taggables, function (Blueprint $table): void {
+        if (Schema::hasTable($taggables)) {
+            return;
+        }
+
+        Schema::create($taggables, function (Blueprint $table): void {
             $table->foreignUuid('tag_id');
             // Morph key type follows Schema::defaultMorphKeyType() (see
             // commerce-support.database.morph_key_type) so non-UUID models

@@ -35,4 +35,13 @@ final class OwnerWriteGuard
 
         return $model;
     }
+
+    /**
+     * @param  class-string<Model>  $modelClass
+     * @param  list<string>  $ids
+     */
+    public static function lockAllForOwner(string $modelClass, array $ids): void
+    {
+        app(ResolveOwnedModelOrFailAction::class)->lockAll($modelClass, $ids);
+    }
 }

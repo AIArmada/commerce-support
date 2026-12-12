@@ -314,7 +314,7 @@ final class SupportServiceProvider extends PackageServiceProvider
         if (class_exists($providerClass)) {
             $providerFile = (new ReflectionClass($providerClass))->getFileName();
 
-            if (is_string($providerFile) && $providerFile !== '') {
+            if (is_string($providerFile)) {
                 $packageRoot = dirname($providerFile, 2);
                 $resolved = $packageRoot . '/' . mb_ltrim($relativePath, '/');
 
@@ -399,7 +399,6 @@ final class SupportServiceProvider extends PackageServiceProvider
             return;
         }
 
-        /** @var class-string $resolverClass */
         $resolverClass = (string) config('commerce-support.owner.resolver', NullOwnerResolver::class);
 
         if ($resolverClass === '' || ! class_exists($resolverClass)) {

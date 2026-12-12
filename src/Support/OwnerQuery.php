@@ -19,13 +19,7 @@ final class OwnerQuery
             return $column;
         }
 
-        $model = $query->getModel();
-
-        if ($model === null) {
-            return $column;
-        }
-
-        return $model->qualifyColumn($column);
+        return $query->getModel()->qualifyColumn($column);
     }
 
     /**

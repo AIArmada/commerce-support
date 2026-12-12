@@ -17,7 +17,7 @@ return new class extends Migration
             return;
         }
 
-        commerce_schema_create_if_missing('webhook_calls', function (Blueprint $table): void {
+        Schema::create('webhook_calls', function (Blueprint $table): void {
             $table->bigIncrements('id');
 
             $table->string('name');

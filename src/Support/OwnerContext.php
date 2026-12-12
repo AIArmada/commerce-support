@@ -358,6 +358,7 @@ final class OwnerContext
     private static function httpRequest(): ?Request
     {
         try {
+            /** @var mixed $request */
             $request = app('request');
 
             return $request instanceof Request ? $request : null;
