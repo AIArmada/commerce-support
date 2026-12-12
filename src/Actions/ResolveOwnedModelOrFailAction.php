@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Actions;
 
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
+use AIArmada\CommerceSupport\Support\ModelLockKeys;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
@@ -55,7 +56,7 @@ final class ResolveOwnedModelOrFailAction
 
     /**
      * @param  class-string<Model>  $modelClass
-     * @param  list<string>  $ids
+     * @param  list<mixed>  $ids
      */
     public function lockAll(string $modelClass, array $ids): void
     {
@@ -67,21 +68,15 @@ final class ResolveOwnedModelOrFailAction
 
         $model = $query->getModel();
 
-        if (in_array(HasUuids::class, class_uses_recursive($model), true) && in_array($model->getKeyName(), $model->uniqueIds(), true)) {
-            foreach ($ids as $id) {
-                if (! Str::isUuid($id)) {
-                    throw new AuthorizationException('Referenced record is not accessible in the current owner scope.');
-                }
-            }
+        $keys = ModelLockKeys::normalize($model, $ids);
 
-            $ids = array_map(mb_strtolower(...), $ids);
+        if ($keys === null) {
+            throw new AuthorizationException('Referenced record is not accessible in the current owner scope.');
         }
 
         $key = $model->getQualifiedKeyName();
-        $ids = array_values(array_unique($ids));
-        sort($ids, SORT_STRING);
 
-        foreach (array_chunk($ids, 200) as $chunk) {
+        foreach (array_chunk($keys, 200) as $chunk) {
             $chunkQuery = clone $query;
             $records = $chunkQuery->whereKey($chunk)->orderBy($key)->lockForUpdate()->get([$key]);
 
