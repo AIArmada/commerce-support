@@ -9,6 +9,7 @@ use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
 use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
 use AIArmada\CommerceSupport\Targeting\Exceptions\TargetingRuleEvaluationException;
 use Carbon\CarbonImmutable;
+use DateTimeZone;
 use Throwable;
 
 /**
@@ -24,15 +25,16 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
     public function evaluate(array $rule, TargetingContextInterface $context): bool
     {
         $operator = $rule['operator'] ?? 'between';
-        $timezone = $rule['timezone'] ?? $context->getTimezone();
-        $now = $context->getCurrentTime($timezone);
 
         try {
+            $timezone = $rule['timezone'] ?? $context->getTimezone();
+            $now = $context->getCurrentTime($timezone);
+
             return match ($operator) {
                 'between' => $this->evaluateBetween($rule, $now),
                 'before' => $this->evaluateBefore($rule, $now),
                 'after' => $this->evaluateAfter($rule, $now),
-                default => false,
+                default => throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid operator'),
             };
         } catch (TargetingRuleEvaluationException $exception) {
             throw $exception;
@@ -54,22 +56,33 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
     {
         $errors = [];
         $operator = $rule['operator'] ?? 'between';
+        $dates = match ($operator) {
+            'between' => ['start' => $rule['start'] ?? $rule['start_date'] ?? null, 'end' => $rule['end'] ?? $rule['end_date'] ?? null],
+            'before' => ['date' => $rule['date'] ?? $rule['end'] ?? $rule['end_date'] ?? null],
+            'after' => ['date' => $rule['date'] ?? $rule['start'] ?? $rule['start_date'] ?? null],
+            default => [],
+        };
 
-        if ($operator === 'between') {
-            if (! isset($rule['start']) && ! isset($rule['start_date'])) {
-                $errors[] = 'Start date is required for between operator';
+        foreach ($dates as $field => $date) {
+            if (! $this->isValidDate($date)) {
+                $errors[] = "Invalid or missing {$field} date";
             }
-            if (! isset($rule['end']) && ! isset($rule['end_date'])) {
-                $errors[] = 'End date is required for between operator';
+        }
+
+        if (array_key_exists('timezone', $rule)) {
+            try {
+                if (! is_string($rule['timezone']) || $rule['timezone'] === '') {
+                    $errors[] = 'Invalid timezone';
+                } else {
+                    new DateTimeZone($rule['timezone']);
+                }
+            } catch (Throwable) {
+                $errors[] = 'Invalid timezone';
             }
-        } elseif ($operator === 'before') {
-            if (! isset($rule['date']) && ! isset($rule['end']) && ! isset($rule['end_date'])) {
-                $errors[] = 'Date is required for before operator';
-            }
-        } elseif ($operator === 'after') {
-            if (! isset($rule['date']) && ! isset($rule['start']) && ! isset($rule['start_date'])) {
-                $errors[] = 'Date is required for after operator';
-            }
+        }
+
+        if ($dates === []) {
+            $errors[] = 'Invalid date range operator';
         }
 
         return $errors;
@@ -80,8 +93,12 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
      */
     private function evaluateBetween(array $rule, CarbonImmutable $now): bool
     {
-        $startDate = $this->parseDate($rule['start'] ?? $rule['start_date'] ?? null, 'start');
-        $endDate = $this->parseDate($rule['end'] ?? $rule['end_date'] ?? null, 'end');
+        $startDate = $this->parseDate($rule['start'] ?? $rule['start_date'] ?? null, 'start', $now->getTimezone());
+        $endDate = $this->parseDate($rule['end'] ?? $rule['end_date'] ?? null, 'end', $now->getTimezone());
+
+        if ($startDate->greaterThan($endDate)) {
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'start date exceeds end date');
+        }
 
         return $now->betweenIncluded($startDate, $endDate);
     }
@@ -91,7 +108,7 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
      */
     private function evaluateBefore(array $rule, CarbonImmutable $now): bool
     {
-        $date = $this->parseDate($rule['date'] ?? $rule['end'] ?? $rule['end_date'] ?? null, 'date');
+        $date = $this->parseDate($rule['date'] ?? $rule['end'] ?? $rule['end_date'] ?? null, 'date', $now->getTimezone());
 
         return $now->lessThan($date);
     }
@@ -101,14 +118,25 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
      */
     private function evaluateAfter(array $rule, CarbonImmutable $now): bool
     {
-        $date = $this->parseDate($rule['date'] ?? $rule['start'] ?? $rule['start_date'] ?? null, 'date');
+        $date = $this->parseDate($rule['date'] ?? $rule['start'] ?? $rule['start_date'] ?? null, 'date', $now->getTimezone());
 
         return $now->greaterThan($date);
     }
 
-    private function parseDate(mixed $date, string $field): CarbonImmutable
+    private function isValidDate(mixed $date): bool
     {
-        if ($date === null) {
+        if (! is_string($date) || mb_trim($date) === '') {
+            return false;
+        }
+
+        $parsed = date_parse($date);
+
+        return $parsed['error_count'] === 0 && $parsed['warning_count'] === 0;
+    }
+
+    private function parseDate(mixed $date, string $field, DateTimeZone $timezone): CarbonImmutable
+    {
+        if (! is_string($date) || ! $this->isValidDate($date)) {
             throw TargetingRuleEvaluationException::forRule(
                 TargetingRuleType::DateRange->value,
                 sprintf('missing required date field "%s"', $field),
@@ -116,11 +144,11 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
         }
 
         try {
-            return CarbonImmutable::parse($date);
+            return CarbonImmutable::parse($date, $timezone);
         } catch (Throwable $exception) {
             throw TargetingRuleEvaluationException::forRule(
                 TargetingRuleType::DateRange->value,
-                sprintf('invalid "%s" value "%s"', $field, is_scalar($date) ? (string) $date : get_debug_type($date)),
+                sprintf('invalid "%s" value "%s"', $field, $date),
                 $exception,
             );
         }

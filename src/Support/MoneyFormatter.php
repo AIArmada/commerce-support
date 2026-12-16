@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Support;
 
 use Akaunting\Money\Currency;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use InvalidArgumentException;
 
 /**
  * Shared money formatting helpers for all commerce packages.
@@ -79,20 +82,15 @@ final class MoneyFormatter
     public static function formatMajor(int $amountInMajorUnits, ?string $currency = null, ?int $precision = null): string
     {
         $currency = self::normalizeCurrency($currency);
-        $currencyPrecision = self::precisionFor($currency);
 
-        if ($precision !== null && $precision !== $currencyPrecision) {
-            return self::symbol($currency) . self::decimalFromMajor($amountInMajorUnits, $currency, $precision);
-        }
-
-        return self::formatMinor($amountInMajorUnits * self::minorScale($currencyPrecision), $currency, $precision);
+        return self::prefixSymbol(self::symbol($currency), self::decimalFromMajor($amountInMajorUnits, $currency, $precision));
     }
 
     public static function majorToMinor(int $amountInMajorUnits, ?string $currency = null): int
     {
         $currency = self::normalizeCurrency($currency);
 
-        return $amountInMajorUnits * self::minorScale(self::precisionFor($currency));
+        return BigDecimal::of($amountInMajorUnits)->toScale(self::precisionFor($currency))->getUnscaledValue()->toInt();
     }
 
     public static function formatMajorWithCode(int $amountInMajorUnits, ?string $currency = null, ?int $precision = null): string
@@ -116,7 +114,7 @@ final class MoneyFormatter
         $currency = self::normalizeCurrency($currency);
         $precision ??= self::precisionFor($currency);
 
-        return number_format($amountInMajorUnits, $precision, '.', ',');
+        return self::decimalString($amountInMajorUnits, 0, $precision);
     }
 
     public static function symbol(?string $currency = null): string
@@ -145,13 +143,22 @@ final class MoneyFormatter
         return $fallback;
     }
 
+    /** @return int<0, 18> */
     public static function precisionFor(?string $currency = null): int
     {
         $currency = self::normalizeCurrency($currency);
         $currencies = Currency::getCurrencies();
         $precision = $currencies[$currency]['precision'] ?? null;
 
-        return is_int($precision) ? $precision : 2;
+        if (! is_int($precision)) {
+            return 2;
+        }
+
+        if ($precision < 0 || $precision > 18) {
+            throw new InvalidArgumentException('Money precision must be between 0 and 18.');
+        }
+
+        return $precision;
     }
 
     public static function normalizeCurrency(?string $currency): string
@@ -175,38 +182,16 @@ final class MoneyFormatter
         return $symbol . $decimal;
     }
 
-    private static function minorScale(int $precision): int
-    {
-        return (int) (10 ** $precision);
-    }
-
-    /**
-     * Build a grouped decimal string with exact integer math (no float
-     * division), rounding half away from zero when the display precision is
-     * lower than the minor-unit precision — matching number_format().
-     */
     private static function decimalString(int $minor, int $fromPrecision, int $displayPrecision): string
     {
-        $negative = $minor < 0;
-        $abs = abs($minor);
-
-        if ($displayPrecision >= $fromPrecision) {
-            $scaled = $abs * (10 ** ($displayPrecision - $fromPrecision));
-        } else {
-            $divisor = 10 ** ($fromPrecision - $displayPrecision);
-            $scaled = intdiv($abs + intdiv($divisor, 2), $divisor);
+        if ($fromPrecision < 0 || $fromPrecision > 18 || $displayPrecision < 0 || $displayPrecision > 18) {
+            throw new InvalidArgumentException('Money precision must be between 0 and 18.');
         }
 
-        $displayScale = 10 ** $displayPrecision;
-        $whole = intdiv($scaled, $displayScale);
-        $grouped = number_format($whole, 0, '.', ',');
+        $decimal = BigDecimal::ofUnscaledValue($minor, $fromPrecision)->toScale($displayPrecision, RoundingMode::HalfUp);
+        $parts = explode('.', (string) $decimal->abs(), 2);
+        $whole = strrev(implode(',', mb_str_split(strrev($parts[0]), 3)));
 
-        if ($displayPrecision === 0) {
-            return $negative ? '-' . $grouped : $grouped;
-        }
-
-        $fraction = mb_str_pad((string) ($scaled % $displayScale), $displayPrecision, '0', STR_PAD_LEFT);
-
-        return ($negative ? '-' : '') . $grouped . '.' . $fraction;
+        return ($minor < 0 ? '-' : '') . $whole . (isset($parts[1]) ? '.' . $parts[1] : '');
     }
 }

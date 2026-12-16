@@ -191,7 +191,7 @@ The class responsible for resolving the current tenant/owner context.
 
 #### `exchange_rates`
 
-Static exchange rates for reporting-only conversion. Rates are units per one base unit, so with base `USD`, `['MYR' => 4.7]` prices one USD at 4.70 MYR. The base implies `1.0` when unlisted; unknown, zero, and negative rates resolve to null so callers fail soft.
+Static exchange rates for reporting-only conversion. Rates are units per one base unit, so with base `USD`, `['MYR' => 4.7]` prices one USD at 4.70 MYR. The base always implies `1.0`; unknown, zero, and negative rates resolve to null so callers fail soft.
 
 ```php
 'currency' => [
@@ -204,7 +204,7 @@ Static exchange rates for reporting-only conversion. Rates are units per one bas
 ],
 ```
 
-Pass `$asOf` to `rate()`, `convertMinor()`, or `totalMinor()` to convert with the rates effective at that moment: every history snapshot on or before the date overlays the current table, oldest first, so partial snapshots compose. Reports pass the period end automatically, and conversions stamp the effective rate at record time so history never shifts when current rates move.
+Pass `$asOf` to `rate()`, `convertMinor()`, or `totalMinor()` to use dated historical evidence only. Snapshots on or before that date compose oldest first, without borrowing any undated current rate. Before the first snapshot or when any required currency leg is missing, the result is null. Omit `$asOf` only for explicitly current reporting. Use `forReport()` to capture one immutable built-in rate table across related totals; disclosure distinguishes the requested valuation date, actual settings/config source and per-currency quote dates. Current rates are undated. Custom providers retain the contract and may supply an immutable table through `ExchangeRateTableProvider`; otherwise per-leg provenance is unavailable. Conversion uses source and target currency precision, half-away-from-zero rounding and checked integer results; missing, invalid or overflowing conversions cannot produce a partial total.
 
 To feed rates from a database table or a live provider, bind your own `AIArmada\CommerceSupport\Contracts\ExchangeRateProvider` singleton — `CurrencyConverter` resolves it from the container. Custom providers must honor `$asOf` the same way.
 

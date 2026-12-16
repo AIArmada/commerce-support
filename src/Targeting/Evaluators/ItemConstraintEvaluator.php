@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Targeting\Evaluators;
 
+use AIArmada\CommerceSupport\Support\MoneyNormalizer;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingContextInterface;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
 use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
+use AIArmada\CommerceSupport\Targeting\Exceptions\TargetingRuleEvaluationException;
 use AIArmada\CommerceSupport\Targeting\TargetingContext;
+use Brick\Math\BigInteger;
+use Brick\Math\Exception\MathException;
+use InvalidArgumentException;
 
 /**
  * Evaluates item constraint targeting rules (quantity, price, total).
@@ -34,14 +39,19 @@ class ItemConstraintEvaluator implements TargetingRuleEvaluator
         }
 
         $matchingItems = $items->filter(function ($item) use ($constraint, $operator, $rule): bool {
-            $value = match ($constraint) {
-                'quantity' => $item->quantity ?? 1,
-                'price' => $item->price ?? 0,
-                'total' => ($item->price ?? 0) * ($item->quantity ?? 1),
-                default => 0,
-            };
+            try {
+                $value = match ($constraint) {
+                    'quantity' => MoneyNormalizer::checkedMinor($item->quantity ?? 1),
+                    'price' => MoneyNormalizer::checkedMinor($item->price ?? 0),
+                    'total' => BigInteger::of(MoneyNormalizer::checkedMinor($item->price ?? 0))
+                        ->multipliedBy(MoneyNormalizer::checkedMinor($item->quantity ?? 1))->toInt(),
+                    default => throw new InvalidArgumentException('Unknown item constraint.'),
+                };
 
-            return $this->compare($value, $operator, $rule);
+                return $this->compare($value, $operator, $rule);
+            } catch (InvalidArgumentException | MathException $exception) {
+                throw TargetingRuleEvaluationException::forRule($this->getType(), 'Item amount is not representable.', $exception);
+            }
         });
 
         $matchMode = $rule['match'] ?? 'any';
@@ -83,11 +93,14 @@ class ItemConstraintEvaluator implements TargetingRuleEvaluator
     /**
      * @param  array<string, mixed>  $rule
      */
-    private function compare(int | float $value, string $operator, array $rule): bool
+    private function compare(int $value, string $operator, array $rule): bool
     {
-        $target = (float) ($rule['value'] ?? 0);
-        $min = (float) ($rule['min'] ?? 0);
-        $max = (float) ($rule['max'] ?? PHP_INT_MAX);
+        if ($operator === 'between') {
+            return $value >= MoneyNormalizer::checkedMinor($rule['min'] ?? null)
+                && $value <= MoneyNormalizer::checkedMinor($rule['max'] ?? null);
+        }
+
+        $target = MoneyNormalizer::checkedMinor($rule['value'] ?? null);
 
         return match ($operator) {
             '=' => $value === $target,
@@ -96,7 +109,6 @@ class ItemConstraintEvaluator implements TargetingRuleEvaluator
             '>=' => $value >= $target,
             '<' => $value < $target,
             '<=' => $value <= $target,
-            'between' => $value >= $min && $value <= $max,
             default => false,
         };
     }

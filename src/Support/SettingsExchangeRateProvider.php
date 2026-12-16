@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
-use AIArmada\CommerceSupport\Contracts\ExchangeRateProvider;
+use AIArmada\CommerceSupport\Contracts\ExchangeRateTableProvider;
 use AIArmada\CommerceSupport\Settings\ExchangeRateSettings;
 use DateTimeInterface;
 use Throwable;
@@ -18,32 +18,26 @@ use Throwable;
  * config-driven deployments keep working unchanged. Settings resolve
  * per call so long-lived workers always see current values.
  */
-final class SettingsExchangeRateProvider implements ExchangeRateProvider
+final class SettingsExchangeRateProvider implements ExchangeRateTableProvider
 {
     public function baseCurrency(): string
     {
-        try {
-            return mb_strtoupper(app(ExchangeRateSettings::class)->base);
-        } catch (Throwable) {
-            return (new ConfigExchangeRateProvider)->baseCurrency();
-        }
+        return $this->snapshot()->baseCurrency();
     }
 
     public function rate(string $from, string $to, ?DateTimeInterface $asOf = null): ?float
     {
+        return $this->snapshot()->rate($from, $to, $asOf);
+    }
+
+    public function snapshot(): ExchangeRateTable
+    {
         try {
             $settings = app(ExchangeRateSettings::class);
 
-            return ExchangeRateResolver::rate(
-                $settings->base,
-                $settings->rates,
-                $settings->history,
-                $from,
-                $to,
-                $asOf,
-            );
+            return new ExchangeRateTable($settings->base, $settings->rates, $settings->history, class_basename(self::class));
         } catch (Throwable) {
-            return (new ConfigExchangeRateProvider)->rate($from, $to, $asOf);
+            return (new ConfigExchangeRateProvider)->snapshot();
         }
     }
 }

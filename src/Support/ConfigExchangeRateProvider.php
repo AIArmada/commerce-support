@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
-use AIArmada\CommerceSupport\Contracts\ExchangeRateProvider;
+use AIArmada\CommerceSupport\Contracts\ExchangeRateTableProvider;
 use DateTimeInterface;
 
 /**
@@ -15,21 +15,27 @@ use DateTimeInterface;
  * unlisted. Unknown, zero, and negative rates resolve to null so callers
  * fail soft instead of converting with nonsense.
  */
-final class ConfigExchangeRateProvider implements ExchangeRateProvider
+final class ConfigExchangeRateProvider implements ExchangeRateTableProvider
 {
     public function baseCurrency(): string
     {
-        return mb_strtoupper((string) config('commerce-support.currency.exchange_rates.base', 'USD'));
+        return $this->snapshot()->baseCurrency();
     }
 
     public function rate(string $from, string $to, ?DateTimeInterface $asOf = null): ?float
     {
+        return $this->snapshot()->rate($from, $to, $asOf);
+    }
+
+    public function snapshot(): ExchangeRateTable
+    {
+        $base = (string) config('commerce-support.currency.exchange_rates.base', 'USD');
         /** @var array<string, mixed> $rates */
         $rates = config('commerce-support.currency.exchange_rates.rates', []);
 
         /** @var array<string, mixed> $history */
         $history = config('commerce-support.currency.exchange_rates.history', []);
 
-        return ExchangeRateResolver::rate($this->baseCurrency(), $rates, $history, $from, $to, $asOf);
+        return new ExchangeRateTable($base, $rates, $history, class_basename(self::class));
     }
 }

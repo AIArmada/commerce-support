@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
+use DateTimeImmutable;
 use DateTimeInterface;
 
 /**
@@ -20,7 +21,7 @@ final class ExchangeRateResolver
      * Units of $to per one unit of $from, or null when no rate is known.
      *
      * @param  array<string, mixed>  $rates
-     * @param  array<string, mixed>  $history
+     * @param  array<array-key, mixed>  $history
      */
     public static function rate(
         string $base,
@@ -38,7 +39,7 @@ final class ExchangeRateResolver
             return 1.0;
         }
 
-        $effective = self::ratesEffectiveAt($rates, $history, $asOf);
+        $effective = self::effectiveRates($rates, $history, $asOf)['rates'];
 
         $fromRate = self::unitsPerBase($effective, $base, $from);
         $toRate = self::unitsPerBase($effective, $base, $to);
@@ -53,36 +54,54 @@ final class ExchangeRateResolver
     }
 
     /**
-     * Current rates overlaid with every history snapshot on or before $asOf.
+     * Historical snapshots effective on or before $asOf, without undated rates.
      *
      * @param  array<string, mixed>  $rates
-     * @param  array<string, mixed>  $history
-     * @return array<string, mixed>
+     * @param  array<array-key, mixed>  $history
+     * @return array{rates: array<string, mixed>, dates: array<string, string|null>}
      */
-    private static function ratesEffectiveAt(array $rates, array $history, ?DateTimeInterface $asOf): array
+    public static function effectiveRates(array $rates, array $history, ?DateTimeInterface $asOf): array
     {
         if ($asOf === null) {
-            return $rates;
+            $rates = self::normalizeRates($rates);
+
+            return ['rates' => $rates, 'dates' => array_fill_keys(array_keys($rates), null)];
         }
 
         $asOfDate = $asOf->format('Y-m-d');
         $snapshots = [];
+        $rates = [];
 
         foreach ($history as $date => $snapshot) {
-            if (is_array($snapshot) && (string) $date <= $asOfDate) {
-                $snapshots[(string) $date] = $snapshot;
+            if (! is_string($date) || ! is_array($snapshot) || $date > $asOfDate) {
+                continue;
             }
+
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
+                continue;
+            }
+
+            $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+            if ($parsed === false || $parsed->format('Y-m-d') !== $date) {
+                continue;
+            }
+
+            $snapshots[$date] = self::normalizeRates($snapshot);
         }
 
         ksort($snapshots);
 
-        foreach ($snapshots as $snapshot) {
+        $dates = [];
+
+        foreach ($snapshots as $date => $snapshot) {
             foreach ($snapshot as $code => $value) {
-                $rates[(string) $code] = $value;
+                $rates[$code] = $value;
+                $dates[$code] = $date;
             }
         }
 
-        return $rates;
+        return ['rates' => $rates, 'dates' => $dates];
     }
 
     /**
@@ -90,12 +109,39 @@ final class ExchangeRateResolver
      */
     private static function unitsPerBase(array $rates, string $base, string $code): ?float
     {
-        foreach ($rates as $key => $value) {
-            if (mb_strtoupper((string) $key) === $code && is_numeric($value) && is_finite((float) $value) && (float) $value > 0) {
-                return (float) $value;
-            }
+        if ($code === $base) {
+            return 1.0;
         }
 
-        return $code === $base ? 1.0 : null;
+        $value = $rates[$code] ?? null;
+
+        return is_numeric($value) && is_finite((float) $value) && (float) $value > 0 ? (float) $value : null;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $rates
+     * @return array<string, mixed>
+     */
+    private static function normalizeRates(array $rates): array
+    {
+        $normalized = [];
+
+        foreach ($rates as $code => $value) {
+            $key = mb_strtoupper(mb_trim((string) $code));
+
+            if (! preg_match('/^[A-Z]{3}$/D', $key)) {
+                continue;
+            }
+
+            if (array_key_exists($key, $normalized) && $normalized[$key] !== $value) {
+                $normalized[$key] = null;
+
+                continue;
+            }
+
+            $normalized[$key] = $value;
+        }
+
+        return $normalized;
     }
 }

@@ -316,7 +316,7 @@ to `false`.
 ]
 ```
 
-`date_range` is fail-closed: malformed or missing date fields are treated as rule evaluation failures, logged by the engine, and return `false` (not eligible).
+`date_range` is fail-closed: malformed or missing date fields and invalid timezones cannot grant eligibility. Invalid evaluation is distinct from a valid non-match and propagates through an evaluated boolean expression without being inverted by NOT.
 
 #### time_window
 ```php

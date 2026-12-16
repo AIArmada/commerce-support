@@ -7,7 +7,10 @@ namespace AIArmada\CommerceSupport\Targeting\Evaluators;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingContextInterface;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
 use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
+use AIArmada\CommerceSupport\Targeting\Exceptions\TargetingRuleEvaluationException;
 use Carbon\CarbonInterface;
+use DateTimeZone;
+use Throwable;
 
 /**
  * Evaluates day of week targeting rules.
@@ -41,12 +44,17 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         $days = (array) ($rule['values'] ?? $rule['days'] ?? []);
         $operator = $rule['operator'] ?? 'in';
 
-        if (empty($days)) {
-            return true;
+        if ($this->validate($rule) !== []) {
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid days or timezone');
         }
 
-        $timezone = $rule['timezone'] ?? $context->getTimezone();
-        $now = $context->getCurrentTime($timezone);
+        try {
+            $timezone = $rule['timezone'] ?? $context->getTimezone();
+            $now = $context->getCurrentTime($timezone);
+        } catch (Throwable $exception) {
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid timezone', $exception);
+        }
+
         $currentDay = $now->dayOfWeek;
 
         $normalizedDays = $this->normalizeDays($days);
@@ -54,7 +62,7 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         return match ($operator) {
             'in' => in_array($currentDay, $normalizedDays, true),
             'not_in' => ! in_array($currentDay, $normalizedDays, true),
-            default => in_array($currentDay, $normalizedDays, true),
+            default => throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid operator'),
         };
     }
 
@@ -68,8 +76,26 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         $errors = [];
 
         $days = $rule['values'] ?? $rule['days'] ?? null;
-        if ($days === null || (is_array($days) && empty($days))) {
+        if ($days === null || $days === []) {
             $errors[] = 'Days are required';
+        } else {
+            foreach ((array) $days as $day) {
+                if ($this->normalizeDay($day) === null) {
+                    $errors[] = 'Invalid day of week';
+                }
+            }
+        }
+
+        if (array_key_exists('timezone', $rule)) {
+            try {
+                if (! is_string($rule['timezone']) || $rule['timezone'] === '') {
+                    $errors[] = 'Invalid timezone';
+                } else {
+                    new DateTimeZone($rule['timezone']);
+                }
+            } catch (Throwable) {
+                $errors[] = 'Invalid timezone';
+            }
         }
 
         return $errors;
@@ -84,13 +110,7 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         $normalized = [];
 
         foreach ($days as $day) {
-            if (is_numeric($day)) {
-                $normalized[] = ((int) $day) % 7;
-
-                continue;
-            }
-
-            $lookup = self::DAY_MAP[mb_strtolower((string) $day)] ?? null;
+            $lookup = $this->normalizeDay($day);
 
             if ($lookup !== null) {
                 $normalized[] = $lookup;
@@ -98,5 +118,16 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         }
 
         return array_values(array_unique($normalized));
+    }
+
+    private function normalizeDay(mixed $day): ?int
+    {
+        if (is_int($day) || (is_string($day) && preg_match('/^[0-6]$/D', $day))) {
+            $number = (int) $day;
+
+            return $number >= 0 && $number <= 6 ? $number : null;
+        }
+
+        return is_string($day) ? (self::DAY_MAP[mb_strtolower($day)] ?? null) : null;
     }
 }

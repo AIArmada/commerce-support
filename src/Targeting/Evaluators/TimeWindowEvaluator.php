@@ -7,6 +7,9 @@ namespace AIArmada\CommerceSupport\Targeting\Evaluators;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingContextInterface;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
 use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
+use AIArmada\CommerceSupport\Targeting\Exceptions\TargetingRuleEvaluationException;
+use DateTimeZone;
+use Throwable;
 
 /**
  * Evaluates time window targeting rules.
@@ -24,18 +27,23 @@ class TimeWindowEvaluator implements TargetingRuleEvaluator
         $endTime = $rule['end'] ?? $rule['end_time'] ?? null;
 
         if ($startTime === null || $endTime === null) {
-            return true;
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'missing required time window');
         }
 
-        $timezone = $rule['timezone'] ?? $context->getTimezone();
-        $now = $context->getCurrentTime($timezone);
+        try {
+            $timezone = $rule['timezone'] ?? $context->getTimezone();
+            $now = $context->getCurrentTime($timezone);
+        } catch (Throwable $exception) {
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid timezone', $exception);
+        }
+
         $currentMinutes = ($now->hour * 60) + $now->minute;
 
         $startMinutes = $this->parseMinutes($startTime);
         $endMinutes = $this->parseMinutes($endTime);
 
         if ($startMinutes === null || $endMinutes === null) {
-            return true;
+            throw TargetingRuleEvaluationException::forRule($this->getType(), 'invalid time window');
         }
 
         if ($startMinutes <= $endMinutes) {
@@ -69,12 +77,24 @@ class TimeWindowEvaluator implements TargetingRuleEvaluator
             $errors[] = 'End time must be in HH:MM format';
         }
 
+        if (array_key_exists('timezone', $rule)) {
+            try {
+                if (! is_string($rule['timezone']) || $rule['timezone'] === '') {
+                    $errors[] = 'Invalid timezone';
+                } else {
+                    new DateTimeZone($rule['timezone']);
+                }
+            } catch (Throwable) {
+                $errors[] = 'Invalid timezone';
+            }
+        }
+
         return $errors;
     }
 
-    private function parseMinutes(string $time): ?int
+    private function parseMinutes(mixed $time): ?int
     {
-        if (! preg_match('/^(\d{1,2}):(\d{2})$/', $time, $matches)) {
+        if (! is_string($time) || ! preg_match('/^(\d{1,2}):(\d{2})$/', $time, $matches)) {
             return null;
         }
 
