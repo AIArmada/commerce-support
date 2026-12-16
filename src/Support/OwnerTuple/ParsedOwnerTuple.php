@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Support\OwnerTuple;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerReference;
 use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
@@ -76,5 +77,18 @@ final readonly class ParsedOwnerTuple
         }
 
         return OwnerContext::fromTypeAndIdOrFail($this->owner_type, $this->owner_id);
+    }
+
+    public function toScopeIdentifiable(): ?OwnerReference
+    {
+        if ($this->isExplicitGlobal()) {
+            return null;
+        }
+
+        if (! $this->isOwner() || $this->owner_type === null || $this->owner_id === null) {
+            throw new RuntimeException('Owner tuple is unresolved and cannot be converted to an owner scope reference.');
+        }
+
+        return new OwnerReference($this->owner_type, $this->owner_id);
     }
 }

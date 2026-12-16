@@ -582,29 +582,23 @@ or an `AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable` implementation
 Write-guard and query helpers take a model, `null` for global-only, or the
 `OwnerContext::CURRENT` sentinel instead.
 
+Use `OwnerReference` for a persisted type/id pair rather than a live model:
+
 ```php
-use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
+use AIArmada\CommerceSupport\Support\OwnerReference;
 
-final readonly class OwnerReference implements OwnerScopeIdentifiable
-{
-    public function __construct(
-        private string $ownerType,
-        private string $ownerId,
-    ) {}
+$owner = OwnerReference::fromTypeAndId($row->owner_type, $row->owner_id);
 
-    public function getMorphClass(): string
-    {
-        return $this->ownerType;
-    }
+// Global scope
+$global = OwnerReference::fromTypeAndId(null, null);
 
-    public function getKey(): string
-    {
-        return $this->ownerId;
-    }
-}
+// From a live Eloquent model
+$owner = OwnerReference::fromModel($store);
 ```
 
-Use this contract for lightweight adapters, DTOs, or test doubles. Do not rely on arbitrary duck-typed objects.
+`OwnerReference::fromTypeAndId()` returns `null` for `(null, null)` and throws `InvalidArgumentException` for malformed or empty tuples. Owner tuple parsers can convert directly with `ParsedOwnerTuple::toScopeIdentifiable()`, which returns `null` for explicit global tuples, an `OwnerReference` for owner tuples, and throws `RuntimeException` for unresolved tuples.
+
+Implement `AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable` directly for lightweight custom adapters, DTOs, or test doubles. Do not rely on arbitrary duck-typed objects.
 
 ## Isolation Helpers
 

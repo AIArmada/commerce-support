@@ -283,29 +283,18 @@ protected function processEvent(string $eventType, array $payload): void
 
 **Cause:** The helper received an arbitrary object instead of a model or supported owner reference.
 
-**Solution:** implement `OwnerScopeIdentifiable` on your adapter/reference object:
+**Solution:** use the shared `OwnerReference` for a persisted type/id pair, or implement `OwnerScopeIdentifiable` for custom adapters:
 
 ```php
-use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
+use AIArmada\CommerceSupport\Support\OwnerReference;
 
-final readonly class OwnerReference implements OwnerScopeIdentifiable
-{
-    public function __construct(
-        private string $ownerType,
-        private string $ownerId,
-    ) {}
-
-    public function getMorphClass(): string
-    {
-        return $this->ownerType;
-    }
-
-    public function getKey(): string
-    {
-        return $this->ownerId;
-    }
-}
+$owner = OwnerReference::fromTypeAndId($ownerType, $ownerId);
+$owner = OwnerReference::fromModel($store);
 ```
+
+`OwnerReference::fromTypeAndId(null, null)` returns `null` for global scope, and malformed or empty tuples throw `InvalidArgumentException`. `ParsedOwnerTuple::toScopeIdentifiable()` returns the same reference from parsed owner tuples.
+
+Custom adapter/reference objects can still implement `AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable` directly.
 
 ### OwnerContextJob cannot resolve explicit owner payload
 

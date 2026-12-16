@@ -392,14 +392,27 @@ Laravel convention guidance:
 
 `ownerIsGlobal=true` is mutually exclusive with explicit `ownerType` / `ownerId` values; contradictory payloads fail closed.
 
-## OwnerScopeIdentifiable
+## OwnerReference and OwnerScopeIdentifiable
 
-If you need to use owner-scoped helpers with non-Eloquent objects, implement `OwnerScopeIdentifiable`.
+Use `OwnerReference` when an owner-scoped helper needs a persisted type/id pair rather than a live Eloquent model. It implements `OwnerScopeIdentifiable`, so it works with `OwnerScopeKey`, `OwnerCache`, and `OwnerFilesystem`:
+
+```php
+use AIArmada\CommerceSupport\Support\OwnerReference;
+
+$owner = OwnerReference::fromTypeAndId('App\\Models\\Store', 'store-uuid-here');
+
+// Global scope
+$global = OwnerReference::fromTypeAndId(null, null);
+```
+
+`OwnerReference::fromTypeAndId()` returns `null` for `(null, null)` and throws `InvalidArgumentException` for malformed tuples such as a missing half or an empty string. `OwnerReference::fromModel($store)` builds the same reference directly from a live model.
+
+Custom adapters, DTOs, or test doubles can still implement `AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable` directly:
 
 ```php
 use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
 
-final readonly class OwnerReference implements OwnerScopeIdentifiable
+final readonly class MyOwnerAdapter implements OwnerScopeIdentifiable
 {
     public function __construct(
         private string $ownerType,
@@ -448,7 +461,12 @@ $parsed = OwnerTupleParser::fromRow($row, $columns);
 if ($parsed->isOwner()) {
     $owner = $parsed->toOwnerModel();
 }
+
+// Lightweight owner-scoped reference without loading the model
+$reference = $parsed->toScopeIdentifiable(); // OwnerReference|null
 ```
+
+`toScopeIdentifiable()` returns `null` for explicit global tuples, an `OwnerReference` for owner tuples, and throws `RuntimeException` for unresolved tuples.
 
 For security-sensitive paths, malformed tuples should throw. Batch tooling may opt into unresolved results and skip malformed rows deliberately.
 

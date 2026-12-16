@@ -29,29 +29,21 @@ Write-guard and query helpers (`OwnerWriteGuard`, `ResolveOwnedModelOrFailAction
 `OwnerQuery`, `HasOwner` scopes) take a model, `null` for global-only, or the
 `OwnerContext::CURRENT` sentinel instead.
 
-Use the contract for lightweight adapters instead of raw duck-typing.
+Use `OwnerReference` when you have a persisted owner type/id pair rather than a live Eloquent model:
 
 ```php
-use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
+use AIArmada\CommerceSupport\Support\OwnerReference;
 
-final readonly class OwnerReference implements OwnerScopeIdentifiable
-{
-    public function __construct(
-        private string $ownerType,
-        private string $ownerId,
-    ) {}
+$owner = OwnerReference::fromTypeAndId('App\\Models\\Store', 'store-uuid-here');
 
-    public function getMorphClass(): string
-    {
-        return $this->ownerType;
-    }
+// Global scope
+$global = OwnerReference::fromTypeAndId(null, null);
 
-    public function getKey(): string
-    {
-        return $this->ownerId;
-    }
-}
+// From a live Eloquent model
+$owner = OwnerReference::fromModel($store);
 ```
+
+`OwnerReference::fromTypeAndId()` returns `null` for `(null, null)` and throws `InvalidArgumentException` for malformed or empty tuples. Use the `OwnerScopeIdentifiable` contract directly for custom adapters instead of raw duck-typing.
 
 ## OwnerCache
 
@@ -230,7 +222,11 @@ This resolves the physical owner tuple column names, including model-specific ov
 use AIArmada\CommerceSupport\Support\OwnerTuple\OwnerTupleParser;
 
 $parsed = OwnerTupleParser::fromRow($row, $columns);
+
+$owner = $parsed->toScopeIdentifiable(); // OwnerReference|null
 ```
+
+`ParsedOwnerTuple::toScopeIdentifiable()` returns `null` for explicit global tuples, an `OwnerReference` for owner tuples, and throws `RuntimeException` for unresolved tuples.
 
 The parser distinguishes between:
 
