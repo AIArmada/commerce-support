@@ -6,10 +6,8 @@ namespace AIArmada\CommerceSupport\Support;
 
 use AIArmada\CommerceSupport\Contracts\ExchangeRateProvider;
 use AIArmada\CommerceSupport\Contracts\ExchangeRateTableProvider;
-use Brick\Math\BigDecimal;
 use Brick\Math\BigInteger;
 use Brick\Math\Exception\IntegerOverflowException;
-use Brick\Math\RoundingMode;
 use DateTimeInterface;
 use InvalidArgumentException;
 
@@ -74,18 +72,7 @@ final class CurrencyConverter
             return $amountMinor;
         }
 
-        $sourcePrecision = MoneyFormatter::precisionFor($from);
-        $targetPrecision = MoneyFormatter::precisionFor($to);
-        $amount = BigDecimal::ofUnscaledValue($amountMinor, $sourcePrecision);
-
-        try {
-            return $amount->multipliedBy((string) $rate)
-                ->toScale($targetPrecision, RoundingMode::HalfUp)
-                ->getUnscaledValue()
-                ->toInt();
-        } catch (IntegerOverflowException) {
-            return null;
-        }
+        return CurrencyMinorMath::convert($amountMinor, $from, $to, (string) $rate);
     }
 
     /**
