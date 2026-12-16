@@ -139,6 +139,8 @@ class TargetingEngine implements TargetingEngineInterface
             return false;
         }
 
+        $matched = false;
+
         foreach ($rules as $rule) {
             if (! is_array($rule)) {
                 return false;
@@ -149,12 +151,10 @@ class TargetingEngine implements TargetingEngineInterface
                 return false;
             }
 
-            if ($result) {
-                return true;
-            }
+            $matched = $matched || $result;
         }
 
-        return false;
+        return $matched;
     }
 
     /**
@@ -196,6 +196,8 @@ class TargetingEngine implements TargetingEngineInterface
                 return null;
             }
 
+            $matched = $and;
+
             foreach ($children as $child) {
                 if (! is_array($child)) {
                     return null;
@@ -206,12 +208,10 @@ class TargetingEngine implements TargetingEngineInterface
                     return null;
                 }
 
-                if ($result !== $and) {
-                    return $result;
-                }
+                $matched = $and ? ($matched && $result) : ($matched || $result);
             }
 
-            return $and;
+            return $matched;
         }
 
         if (isset($expression['not'])) {

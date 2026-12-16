@@ -76,10 +76,14 @@ class DayOfWeekEvaluator implements TargetingRuleEvaluator
         $errors = [];
 
         $days = $rule['values'] ?? $rule['days'] ?? null;
-        if ($days === null || $days === []) {
-            $errors[] = 'Days are required';
+        if (array_key_exists('days', $rule) && array_key_exists('values', $rule)) {
+            $errors[] = 'Conflicting day operands';
+        }
+
+        if (! is_array($days) || ! array_is_list($days) || $days === []) {
+            $errors[] = 'A non-empty day list is required';
         } else {
-            foreach ((array) $days as $day) {
+            foreach ($days as $day) {
                 if ($this->normalizeDay($day) === null) {
                     $errors[] = 'Invalid day of week';
                 }

@@ -65,6 +65,11 @@ class TimeWindowEvaluator implements TargetingRuleEvaluator
         $startTime = $rule['start'] ?? $rule['start_time'] ?? null;
         $endTime = $rule['end'] ?? $rule['end_time'] ?? null;
 
+        if ((array_key_exists('start', $rule) && array_key_exists('start_time', $rule))
+            || (array_key_exists('end', $rule) && array_key_exists('end_time', $rule))) {
+            $errors[] = 'Conflicting time operands';
+        }
+
         if ($startTime === null) {
             $errors[] = 'Start time is required';
         } elseif ($this->parseMinutes($startTime) === null) {
@@ -94,7 +99,7 @@ class TimeWindowEvaluator implements TargetingRuleEvaluator
 
     private function parseMinutes(mixed $time): ?int
     {
-        if (! is_string($time) || ! preg_match('/^(\d{1,2}):(\d{2})$/', $time, $matches)) {
+        if (! is_string($time) || ! preg_match('/^(\d{1,2}):(\d{2})$/D', $time, $matches)) {
             return null;
         }
 

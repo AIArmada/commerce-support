@@ -85,6 +85,32 @@ class DateRangeEvaluator implements TargetingRuleEvaluator
             $errors[] = 'Invalid date range operator';
         }
 
+        $aliases = match ($operator) {
+            'before' => [['date', 'end', 'end_date']],
+            'after' => [['date', 'start', 'start_date']],
+            default => [['start', 'start_date'], ['end', 'end_date']],
+        };
+
+        foreach ($aliases as $keys) {
+            if (count(array_intersect($keys, array_keys($rule))) > 1) {
+                $errors[] = 'Conflicting date operands';
+            }
+        }
+
+        if ($errors === [] && $operator === 'between') {
+            try {
+                $timezone = new DateTimeZone((string) ($rule['timezone'] ?? config('app.timezone', 'UTC')));
+                $start = $this->parseDate($rule['start'] ?? $rule['start_date'] ?? null, 'start', $timezone);
+                $end = $this->parseDate($rule['end'] ?? $rule['end_date'] ?? null, 'end', $timezone);
+
+                if ($start->greaterThan($end)) {
+                    $errors[] = 'Start date exceeds end date';
+                }
+            } catch (Throwable) {
+                $errors[] = 'Invalid date range';
+            }
+        }
+
         return $errors;
     }
 

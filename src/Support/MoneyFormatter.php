@@ -192,6 +192,6 @@ final class MoneyFormatter
         $parts = explode('.', (string) $decimal->abs(), 2);
         $whole = strrev(implode(',', mb_str_split(strrev($parts[0]), 3)));
 
-        return ($minor < 0 ? '-' : '') . $whole . (isset($parts[1]) ? '.' . $parts[1] : '');
+        return ($decimal->isNegative() ? '-' : '') . $whole . (isset($parts[1]) ? '.' . $parts[1] : '');
     }
 }

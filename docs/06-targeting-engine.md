@@ -97,7 +97,7 @@ $eligible = $engine->evaluate([
 
 ### Custom Mode (Boolean Expression)
 
-Complex combinations using AND, OR, NOT:
+Complex combinations using AND, OR, NOT. Invalid or indeterminate rules poison the entire expression, regardless of child order, even when another child determines the ordinary boolean result. NOT never turns an invalid evaluation into eligibility. The same fail-closed rule applies to `any` mode. Valid expressions retain ordinary boolean semantics.
 
 ```php
 $targeting = [
@@ -316,7 +316,7 @@ to `false`.
 ]
 ```
 
-`date_range` is fail-closed: malformed or missing date fields and invalid timezones cannot grant eligibility. Invalid evaluation is distinct from a valid non-match and propagates through an evaluated boolean expression without being inverted by NOT.
+`date_range` is fail-closed: malformed or missing date fields and invalid timezones cannot grant eligibility. Reversed ranges and conflicting aliases are also rejected. Invalid evaluation is distinct from a valid non-match and propagates through a boolean expression without being inverted by NOT.
 
 #### time_window
 ```php
@@ -332,6 +332,7 @@ to `false`.
 ```php
 ['type' => 'day_of_week', 'days' => ['monday', 'tuesday', 'wednesday']]
 // or ['type' => 'day_of_week', 'values' => ['sat', 'sun']]
+// Supply exactly one non-empty list: days or values.
 // Accepts full names, three-letter abbreviations, or 0-6 integers
 // Operators: in (default), not_in
 ```
