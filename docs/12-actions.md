@@ -247,6 +247,9 @@ $allResults = $runner->forEach(function () {
 
 **Features:**
 - Runs the callback once when an owner is resolved or the caller has entered explicit global context with `OwnerContext::withOwner(null, ...)`
+- With owner scoping disabled, `run()` and `forEach()` preserve an existing resolved owner or explicit global context; otherwise they run once in explicit global context without scanning owner tuples. `forEachAcrossOwners()` runs once in explicit global context regardless of the caller's context when scoping is disabled.
+- Nested `run()` and `forEach()` calls honor the surrounding owner context, including a global context established by a disabled batch. To discover every owner independently of the surrounding context, use `forEachAcrossOwners()` on the enabled runner.
+- When no owner tuples are discovered, the callback runs once in explicit global context. Scoped overrides are restored even if the callback throws.
 - Iterates owners via distinct owner_type/owner_id from the model table
 - Wraps each iteration in `OwnerContext::withOwner()`
 - The model's `ownerScopeConfig()` takes precedence. For a model without it, the optional `configKey` selects the package settings, which inherit global and system defaults.
