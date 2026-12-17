@@ -38,6 +38,15 @@ final class CurrencyConverter
         return $this->minorResult($amountMinor, $from, $to, $asOf)['amount_minor'];
     }
 
+    /** @return array{amount_minor: int|null, failure: 'rate_unavailable'|'numeric_limit'|null, conversion: array{currency: string, as_of: string|null, source: string|null, rate_dates: array<string, string|null>|null}|null} */
+    public function convertMinorResult(int $amountMinor, string $from, string $to, ?DateTimeInterface $asOf = null): array
+    {
+        $converter = $this->forReport();
+        $result = $converter->minorResult($amountMinor, $from, $to, $asOf);
+
+        return [...$result, 'conversion' => $result['amount_minor'] === null ? null : $converter->conversionDisclosure($to, [$from], $asOf)];
+    }
+
     /** @return array{amount_minor: int|null, failure: 'rate_unavailable'|'numeric_limit'|null} */
     private function minorResult(int $amountMinor, string $from, string $to, ?DateTimeInterface $asOf): array
     {
@@ -80,16 +89,20 @@ final class CurrencyConverter
      * date, and which provider produced the rates.
      *
      * @param  list<string>  $sourceCurrencies
-     * @return array{currency: string, as_of: string|null, source: string|null, rate_dates: array<string, string|null>|null}
+     * @return array{currency: string, as_of: string|null, source: string|null, rate_dates: array<string, string|null>|null}|null
      */
-    public function conversionDisclosure(string $currency, array $sourceCurrencies, ?DateTimeInterface $asOf = null): array
+    private function conversionDisclosure(string $currency, array $sourceCurrencies, ?DateTimeInterface $asOf): ?array
     {
+        $currency = MoneyFormatter::normalizeCurrency($currency);
+
+        if (array_all($sourceCurrencies, static fn (string $source): bool => MoneyFormatter::normalizeCurrency($source) === $currency)) {
+            return null;
+        }
+
         return [
-            'currency' => MoneyFormatter::normalizeCurrency($currency),
+            'currency' => $currency,
             'as_of' => $asOf?->format('Y-m-d'),
-            'source' => $this->rates instanceof ExchangeRateTable
-                ? $this->rates->source
-                : ($this->rates instanceof ExchangeRateTableProvider ? null : class_basename($this->rates)),
+            'source' => $this->rates instanceof ExchangeRateTable ? $this->rates->source : null,
             'rate_dates' => $this->rates instanceof ExchangeRateTable
                 ? $this->rates->rateDates($sourceCurrencies, $currency, $asOf)
                 : null,
@@ -106,7 +119,7 @@ final class CurrencyConverter
 
     /**
      * @param  array<string, int>  $amountsByCurrency
-     * @return array{amount_minor: int|null, failure: 'rate_unavailable'|'numeric_limit'|'invalid_amount'|null}
+     * @return array{amount_minor: int|null, failure: 'rate_unavailable'|'numeric_limit'|'invalid_amount'|null, conversion: array{currency: string, as_of: string|null, source: string|null, rate_dates: array<string, string|null>|null}|null}
      */
     public function totalMinorResult(array $amountsByCurrency, ?string $to = null, ?DateTimeInterface $asOf = null): array
     {
@@ -119,17 +132,21 @@ final class CurrencyConverter
                 $result = $converter->minorResult(MoneyNormalizer::checkedMinor($amountMinor), (string) $currency, $to, $asOf);
 
                 if ($result['amount_minor'] === null) {
-                    return $result;
+                    return [...$result, 'conversion' => null];
                 }
 
                 $total = $total->plus($result['amount_minor']);
             }
 
-            return ['amount_minor' => $total->toInt(), 'failure' => null];
+            return [
+                'amount_minor' => $total->toInt(),
+                'failure' => null,
+                'conversion' => $converter->conversionDisclosure($to, array_keys($amountsByCurrency), $asOf),
+            ];
         } catch (IntegerOverflowException) {
-            return ['amount_minor' => null, 'failure' => 'numeric_limit'];
+            return ['amount_minor' => null, 'failure' => 'numeric_limit', 'conversion' => null];
         } catch (InvalidArgumentException) {
-            return ['amount_minor' => null, 'failure' => 'invalid_amount'];
+            return ['amount_minor' => null, 'failure' => 'invalid_amount', 'conversion' => null];
         }
     }
 }

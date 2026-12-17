@@ -125,6 +125,8 @@ $converter->totalMinor(['USD' => 10000, 'THB' => 5000], 'USD'); // null
 
 Totals refuse partial conversion: when any leg lacks a rate the whole total is null, so callers show a per-currency breakdown instead of a misleading number.
 
+Use `convertMinorResult()` or `totalMinorResult()` when displaying rate provenance. The returned `conversion` field is bound to the same immutable table as the amount. Capture `forReport()` once for a multi-metric report. Do not perform a separate rate lookup after conversion.
+
 ## 6. Standardize Filament package navigation
 
 When an application installs many Commerce Filament packages, register the shared navigation plugin once on the panel:
