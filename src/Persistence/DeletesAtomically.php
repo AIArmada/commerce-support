@@ -11,13 +11,19 @@ trait DeletesAtomically
     public function delete(): ?bool
     {
         $connection = $this->getConnection();
-        $connection->beginTransaction();
+        $initialLevel = $connection->transactionLevel();
+        $wasExisting = $this->exists;
+        $originalKey = $this->getRawOriginal($this->getKeyName()) ?? $this->getKey();
 
         try {
-            $deleted = parent::delete();
+            $connection->beginTransaction();
+            $deleted = $this->prepareAtomicDelete() ? parent::delete() : false;
 
             if ($deleted === false) {
-                $connection->rollBack();
+                if ($connection->transactionLevel() > $initialLevel) {
+                    $connection->rollBack($initialLevel);
+                    $this->exists = $wasExisting;
+                }
 
                 return false;
             }
@@ -26,9 +32,22 @@ trait DeletesAtomically
 
             return $deleted;
         } catch (Throwable $exception) {
-            $connection->rollBack();
+            if ($connection->transactionLevel() > $initialLevel) {
+                $connection->rollBack($initialLevel);
+                $this->exists = $wasExisting;
+            } elseif ($wasExisting && ! $this->exists && (is_string($originalKey) || is_int($originalKey))) {
+                try {
+                    $this->exists = $this->newModelQuery()->whereKey($originalKey)->getQuery()->useWritePdo()->exists();
+                } catch (Throwable) {
+                }
+            }
 
             throw $exception;
         }
+    }
+
+    protected function prepareAtomicDelete(): bool
+    {
+        return true;
     }
 }
