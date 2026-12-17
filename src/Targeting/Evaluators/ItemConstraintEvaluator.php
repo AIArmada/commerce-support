@@ -9,6 +9,7 @@ use AIArmada\CommerceSupport\Targeting\Contracts\TargetingContextInterface;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
 use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
 use AIArmada\CommerceSupport\Targeting\Exceptions\TargetingRuleEvaluationException;
+use AIArmada\CommerceSupport\Targeting\RuleOperandValidation;
 use AIArmada\CommerceSupport\Targeting\TargetingContext;
 use Brick\Math\BigInteger;
 use Brick\Math\Exception\MathException;
@@ -26,6 +27,10 @@ class ItemConstraintEvaluator implements TargetingRuleEvaluator
 
     public function evaluate(array $rule, TargetingContextInterface $context): bool
     {
+        if ($this->validate($rule) !== []) {
+            return false;
+        }
+
         $constraint = $rule['constraint'] ?? 'quantity';
         $operator = $rule['operator'] ?? '>=';
 
@@ -70,24 +75,7 @@ class ItemConstraintEvaluator implements TargetingRuleEvaluator
 
     public function validate(array $rule): array
     {
-        $errors = [];
-
-        $operator = $rule['operator'] ?? '>=';
-
-        if ($operator === 'between') {
-            if (! isset($rule['min']) || ! is_numeric($rule['min'])) {
-                $errors[] = 'Min value is required for between operator';
-            }
-            if (! isset($rule['max']) || ! is_numeric($rule['max'])) {
-                $errors[] = 'Max value is required for between operator';
-            }
-        } else {
-            if (! isset($rule['value']) || ! is_numeric($rule['value'])) {
-                $errors[] = 'Value must be a number';
-            }
-        }
-
-        return $errors;
+        return RuleOperandValidation::errors(TargetingRuleType::ItemConstraint, $rule);
     }
 
     /**

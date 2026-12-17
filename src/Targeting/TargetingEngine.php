@@ -450,7 +450,7 @@ class TargetingEngine implements TargetingEngineInterface
             $errors[] = "No evaluator registered for rule type: {$type}";
         }
 
-        return $errors;
+        return array_values(array_unique($errors));
     }
 
     /**

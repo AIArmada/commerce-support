@@ -6,6 +6,8 @@ namespace AIArmada\CommerceSupport\Targeting\Evaluators;
 
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingContextInterface;
 use AIArmada\CommerceSupport\Targeting\Contracts\TargetingRuleEvaluator;
+use AIArmada\CommerceSupport\Targeting\Enums\TargetingRuleType;
+use AIArmada\CommerceSupport\Targeting\RuleOperandValidation;
 
 /**
  * Evaluates targeting rules based on specific product quantity in cart.
@@ -36,6 +38,10 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
 
     public function evaluate(array $rule, TargetingContextInterface $context): bool
     {
+        if ($this->validate($rule) !== []) {
+            return false;
+        }
+
         $operator = $rule['operator'] ?? 'gte';
 
         $quantity = $this->getQuantity($rule, $context);
@@ -58,26 +64,7 @@ final readonly class ProductQuantityEvaluator implements TargetingRuleEvaluator
      */
     public function validate(array $rule): array
     {
-        $errors = [];
-
-        if (! isset($rule['product']) && ! isset($rule['products'])) {
-            $errors[] = "Rule must have 'product' or 'products' key";
-        }
-
-        $operator = $rule['operator'] ?? 'gte';
-
-        if ($operator === 'between') {
-            if (! isset($rule['min'])) {
-                $errors[] = "Between operator requires 'min' key";
-            }
-            if (! isset($rule['max'])) {
-                $errors[] = "Between operator requires 'max' key";
-            }
-        } elseif (! isset($rule['value'])) {
-            $errors[] = "Rule must have 'value' key";
-        }
-
-        return $errors;
+        return RuleOperandValidation::errors(TargetingRuleType::ProductQuantity, $rule);
     }
 
     /** @param array<string, mixed> $rule */
