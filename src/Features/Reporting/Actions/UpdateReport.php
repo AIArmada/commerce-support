@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Features\Reporting\Actions;
 
+use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Features\Reporting\Models\Report;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -28,7 +29,7 @@ final readonly class UpdateReport
 
         return $model->getConnection()->transaction(function () use ($model, $id, $actor, $reportable, $reporter, $content, $resolution, $reviewer): Report {
             $report = $model->newQuery()->whereKey($id)->lockForUpdate()->firstOrFail();
-            $this->gate->forUser($actor)->authorize('commerce-support.review-report', $report);
+            $this->gate->forUser($actor)->authorize(ReportPermission::UpdateReport, $report);
             $report->fill($content);
             $report->reportable()->associate($reportable);
 

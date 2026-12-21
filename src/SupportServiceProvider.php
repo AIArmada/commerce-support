@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport;
 
+use AIArmada\CommerceSupport\Authorization\PermissionCatalog;
+use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Contracts\ExchangeRateProvider;
 use AIArmada\CommerceSupport\Contracts\OwnerResolverInterface;
 use AIArmada\CommerceSupport\Contracts\Payment\PaymentSubjectResolverInterface;
@@ -87,6 +89,7 @@ final class SupportServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
+        $this->app->singleton(PermissionCatalog::class);
         $this->app->scoped(OwnerModelLookup::class);
         $this->app->scoped(PaymentTimestampColumns::class);
         $this->registerOwnerResolver();
@@ -145,6 +148,11 @@ final class SupportServiceProvider extends PackageServiceProvider
         $this->app->singleton(PublicDnsResolver::class, SystemPublicDnsResolver::class);
         $this->app->singleton(PublicHttpUrlGuard::class, fn ($app): PublicHttpUrlGuard => new PublicHttpUrlGuard($app->make(PublicDnsResolver::class)));
         $this->app->singleton(PinnedHttpClient::class);
+    }
+
+    public function packageBooted(): void
+    {
+        $this->app->make(PermissionCatalog::class)->registerEnum(ReportPermission::class, 'Commerce Support');
     }
 
     public function bootingPackage(): void

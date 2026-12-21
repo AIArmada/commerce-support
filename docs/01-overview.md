@@ -35,12 +35,12 @@ Commerce Support serves as the **single source of truth** for the cross-package 
 - Payment packages such as `chip`, `cashier`, and `cashier-chip` build on its contracts and money helpers
 - Root guides and AI retrieval docs explain how its tenancy model fits the wider ecosystem
 
-`FilamentPermission` optionally integrates with the core `authz` package through
-`Authz\Support\UserRoleChecker`. Role verdict caching, mutation invalidation, and
-Octane cache resets belong to `authz`. Without that package, the Spatie fallback
-checks roles on every call and does not cache authorization verdicts. This
-specific integration is allowed by the package architecture checks; other
-sibling package imports remain prohibited.
+Authorization primitives live in `AIArmada\CommerceSupport\Authorization`:
+
+- `PermissionKey` builds and validates canonical permission keys (`subject.action`).
+- `PermissionCatalog` is the registry packages populate with model actions and capabilities; host apps sync it instead of hand-copying permission lists.
+- `AuthorizesModelPermissions` is the trait model policies use to check a canonical model permission via the host Gate.
+- `FilamentGate` resolves the acting Filament (or default guard) user and delegates every check to the host Gate, so super-admin and wildcard verdicts stay owned by the `authz` package.
 
 ## Main contracts services or surfaces
 

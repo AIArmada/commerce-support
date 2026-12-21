@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Features\Reporting\Actions;
 
+use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Features\Reporting\Api\ReportStatus;
 use AIArmada\CommerceSupport\Features\Reporting\Models\Report;
 use Carbon\CarbonImmutable;
@@ -27,7 +28,7 @@ final readonly class TransitionReport
 
         return $model->getConnection()->transaction(function () use ($model, $id, $status, $reviewer, $resolution): bool {
             $report = $model->newQuery()->whereKey($id)->lockForUpdate()->firstOrFail();
-            $this->gate->forUser($reviewer)->authorize('commerce-support.review-report', $report);
+            $this->gate->forUser($reviewer)->authorize(ReportPermission::TransitionReport, $report);
 
             if ($report->status === $status) {
                 return true;

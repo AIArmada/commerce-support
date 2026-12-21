@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Features\Reporting\Actions;
 
+use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Features\Reporting\Models\Report;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -42,7 +43,7 @@ final readonly class DeleteReports
                 $reports = $model->newQuery()->whereKey($batch)->orderBy('id')->lockForUpdate()->get();
 
                 foreach ($reports as $report) {
-                    $gate->authorize('commerce-support.delete-report', $report);
+                    $gate->authorize(ReportPermission::DeleteReport, $report);
                     $authorizedIds[] = (string) $report->getKey();
                 }
 

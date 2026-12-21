@@ -177,9 +177,25 @@ php artisan db:seed --class="AIArmada\CommerceSupport\Database\Seeders\TimezoneS
 `--tags=` accepts `*-migrations` (always) plus `*-config` (only with `--with-config`).
 
 
+## Authorization foundation
+
+Permission keys are canonical and configuration-free:
+`PermissionKey::for('OrderItem', 'viewAny')` returns `order-item.viewAny`, and
+`PermissionKey::forModel(Order::class, 'viewAny')` derives the subject from
+the model class basename. Register extra model actions and capabilities on
+the `PermissionCatalog` singleton (`registerModelActions()`,
+`registerCapability()`, `registerEnum()`); authz core merges catalog
+capabilities into custom permissions and catalog names into `authz:sync`,
+and Filament discovery merges catalog model actions into resource
+permissions. Policies can use the `AuthorizesModelPermissions` trait
+(`$this->hasModelPermission($user, Model::class, 'viewAny')`), and Filament
+surfaces can check abilities with `FilamentGate::allows()` /
+`FilamentGate::allowsFor()` / `FilamentGate::authorize()`, which delegate to
+`Gate::forUser()` without manual super-admin checks.
+
 ## Saved searches and reporting
 
-Set `commerce-support.saved_searches.max_per_owner` to a non-negative integer to enforce an owner quota; `null` means unlimited. Use a nullable text `query`, JSONB `filters` and `meta`, nullable geographic radius and coordinates (`radius_km`, `lat`, `lng`), and the generic `NotificationCadence` values in `notify`. Host-specific filter keys remain in `filters`. `CreateSavedSearch`, `DeleteOwnerSavedSearchesAction`, and `RestoreOwnerSavedSearchesAction` serialize changes on the persisted owner row. The reporting lifecycle uses `Open`, `Triaged`, `Resolved`, and `Dismissed`, with explicit reopening to `Open`. First terminal timestamps remain recorded across reopen operations. `ManageReportActorLifecycleAction` preserves report history when reporter or handler identities are detached. `DeleteReports::execute($ids, $actor)` requires a persisted authenticatable actor on the report connection. Register the separate `commerce-support.delete-report` Gate ability; every selected existing report must be authorized before deletion begins. Review permission does not imply deletion permission.
+Set `commerce-support.saved_searches.max_per_owner` to a non-negative integer to enforce an owner quota; `null` means unlimited. Use a nullable text `query`, JSONB `filters` and `meta`, nullable geographic radius and coordinates (`radius_km`, `lat`, `lng`), and the generic `NotificationCadence` values in `notify`. Host-specific filter keys remain in `filters`. `CreateSavedSearch`, `DeleteOwnerSavedSearchesAction`, and `RestoreOwnerSavedSearchesAction` serialize changes on the persisted owner row. The reporting lifecycle uses `Open`, `Triaged`, `Resolved`, and `Dismissed`, with explicit reopening to `Open`. First terminal timestamps remain recorded across reopen operations. `ManageReportActorLifecycleAction` preserves report history when reporter or handler identities are detached. `DeleteReports::execute($ids, $actor)` requires a persisted authenticatable actor on the report connection. Register the separate `ReportPermission` Gate abilities (`UpdateReport`, `TransitionReport`, `DeleteReport`); every selected existing report must be authorized before deletion begins. Update permission does not imply deletion permission.
 
 
 ## Slug redirects
