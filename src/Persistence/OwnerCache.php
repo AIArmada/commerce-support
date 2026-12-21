@@ -48,6 +48,9 @@ use Throwable;
  */
 final class OwnerCache
 {
+    /** @var array{__aiarmada_owner_cache_null__: true} */
+    private const array NULL_SENTINEL = ['__aiarmada_owner_cache_null__' => true];
+
     /**
      * Build an owner-scoped cache key.
      *
@@ -281,12 +284,12 @@ final class OwnerCache
 
     private static function wrap(mixed $value): mixed
     {
-        return $value === null ? new OwnerCacheNull : $value;
+        return $value === null ? self::NULL_SENTINEL : $value;
     }
 
     private static function unwrap(mixed $value): mixed
     {
-        return $value instanceof OwnerCacheNull ? null : $value;
+        return $value === self::NULL_SENTINEL ? null : $value;
     }
 
     private static function supportsLocks(mixed $repository): bool
