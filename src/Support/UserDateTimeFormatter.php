@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace AIArmada\CommerceSupport\Support;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Throwable;
 
 class UserDateTimeFormatter
@@ -60,7 +60,7 @@ class UserDateTimeFormatter
         }
 
         try {
-            $parsed = Carbon::parse($value, self::resolveTimezone($request));
+            $parsed = CarbonImmutable::parse($value, self::resolveTimezone($request));
         } catch (Throwable) {
             return null;
         }
