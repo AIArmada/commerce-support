@@ -14,6 +14,7 @@ use Laravel\Boost\Install\Agents\Agent;
 use Laravel\Boost\Install\AgentsDetector;
 use Laravel\Boost\Install\GuidelineComposer;
 use Laravel\Boost\Install\GuidelineConfig;
+use Laravel\Roster\ProjectManager;
 use RuntimeException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Process\Process;
@@ -111,53 +112,62 @@ final class BoostUpdateCommand extends Command
             return self::SUCCESS;
         }
 
-        $guidelineConfig = new GuidelineConfig;
-        $guidelineConfig->enforceTests = $this->hasMinimumTests($projectRoot);
-        $guidelineConfig->laravelStyle = false;
-        $guidelineConfig->caresAboutLocalization = false;
-        $guidelineConfig->hasAnApi = false;
-        $guidelineConfig->aiGuidelines = $guidelineNames;
-        $guidelineConfig->usesSail = $config['sail'] ?? false;
+        $originalBasePath = base_path();
+        app()->setBasePath($projectRoot);
+        app()->forgetInstance(ProjectManager::class);
 
-        $composer = app(GuidelineComposer::class)->config($guidelineConfig);
-        $guidelines = $composer->guidelines();
+        try {
+            $guidelineConfig = new GuidelineConfig;
+            $guidelineConfig->enforceTests = $this->hasMinimumTests($projectRoot);
+            $guidelineConfig->laravelStyle = false;
+            $guidelineConfig->caresAboutLocalization = false;
+            $guidelineConfig->hasAnApi = false;
+            $guidelineConfig->aiGuidelines = $guidelineNames;
+            $guidelineConfig->usesSail = $config['sail'] ?? false;
 
-        $this->components->info(sprintf('Adding %d guidelines to %d agents', $guidelines->count(), $selectedAgents->count()));
-        $this->newLine();
+            $composer = app(GuidelineComposer::class)->config($guidelineConfig);
+            $guidelines = $composer->guidelines();
 
-        $composedGuidelines = $composer->compose();
+            $this->components->info(sprintf('Adding %d guidelines to %d agents', $guidelines->count(), $selectedAgents->count()));
+            $this->newLine();
 
-        $failed = [];
+            $composedGuidelines = $composer->compose();
 
-        /** @var Agent&SupportsGuidelines $agent */
-        foreach ($selectedAgents as $agent) {
-            $agentName = $agent->displayName();
-            $this->output->write("  {$agentName}... ");
+            $failed = [];
 
-            try {
-                $guidelinePath = $projectRoot . '/' . mb_ltrim($agent->guidelinesPath(), '/');
-                $this->writeGuidelineFile($projectRoot, $guidelinePath, $composedGuidelines, $agent->frontmatter());
-                $this->line('<fg=green>✓</>');
-            } catch (Exception $e) {
-                $failed[$agentName] = $e->getMessage();
-                $this->line('<fg=red>✗</>');
-            }
-        }
+            /** @var Agent&SupportsGuidelines $agent */
+            foreach ($selectedAgents as $agent) {
+                $agentName = $agent->displayName();
+                $this->output->write("  {$agentName}... ");
 
-        $this->newLine();
-
-        if (! empty($failed)) {
-            $this->components->error(sprintf('Failed to install guidelines to %d agent(s):', count($failed)));
-            foreach ($failed as $agentName => $error) {
-                $this->line("  - {$agentName}: {$error}");
+                try {
+                    $guidelinePath = $projectRoot . '/' . mb_ltrim($agent->guidelinesPath(), '/');
+                    $this->writeGuidelineFile($projectRoot, $guidelinePath, $composedGuidelines, $agent->frontmatter());
+                    $this->line('<fg=green>✓</>');
+                } catch (Exception $e) {
+                    $failed[$agentName] = $e->getMessage();
+                    $this->line('<fg=red>✗</>');
+                }
             }
 
-            return self::FAILURE;
+            $this->newLine();
+
+            if (! empty($failed)) {
+                $this->components->error(sprintf('Failed to install guidelines to %d agent(s):', count($failed)));
+                foreach ($failed as $agentName => $error) {
+                    $this->line("  - {$agentName}: {$error}");
+                }
+
+                return self::FAILURE;
+            }
+
+            $this->components->info('Boost guidelines updated successfully.');
+
+            return self::SUCCESS;
+        } finally {
+            app()->setBasePath($originalBasePath);
+            app()->forgetInstance(ProjectManager::class);
         }
-
-        $this->components->info('Boost guidelines updated successfully.');
-
-        return self::SUCCESS;
     }
 
     /**

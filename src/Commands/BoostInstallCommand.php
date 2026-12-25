@@ -75,12 +75,6 @@ final class BoostInstallCommand extends Command
             return $direct;
         }
 
-        $demoApp = $projectRoot . '/demo/app';
-
-        if (is_dir($demoApp)) {
-            return $demoApp;
-        }
-
         return null;
     }
 
