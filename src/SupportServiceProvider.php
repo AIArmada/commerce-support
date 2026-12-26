@@ -12,6 +12,7 @@ use AIArmada\CommerceSupport\Contracts\Payment\PaymentSubjectResolverInterface;
 use AIArmada\CommerceSupport\Contracts\PublicDnsResolver;
 use AIArmada\CommerceSupport\Drivers\Http\PinnedHttpClient;
 use AIArmada\CommerceSupport\Drivers\SystemPublicDnsResolver;
+use AIArmada\CommerceSupport\Filament\Assets\ContentHashedJs;
 use AIArmada\CommerceSupport\Support\AuditableModelRegistry;
 use AIArmada\CommerceSupport\Support\ConditionalMigrationLoader;
 use AIArmada\CommerceSupport\Support\CurrencyConverter;
@@ -179,7 +180,7 @@ final class SupportServiceProvider extends PackageServiceProvider
         // AIArmada Filament adapter receives the fix without modifying vendor files.
         // Re-test it against Filament upgrades before removing it.
         FilamentAsset::register([
-            Js::make('file-upload-tabs', __DIR__ . '/../resources/js/file-upload-tabs.js'),
+            ContentHashedJs::make('file-upload-tabs', __DIR__ . '/../resources/js/file-upload-tabs.js'),
         ], 'aiarmada/commerce-support');
     }
 
