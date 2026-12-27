@@ -7,7 +7,6 @@ namespace AIArmada\CommerceSupport\Persistence;
 use AIArmada\CommerceSupport\Contracts\OwnerScopeIdentifiable;
 use AIArmada\CommerceSupport\Support\OwnerScopeKey;
 use BadMethodCallException;
-use Carbon\CarbonImmutable;
 use DateInterval;
 use DateTimeInterface;
 use Illuminate\Cache\Repository;
@@ -22,34 +21,12 @@ use InvalidArgumentException;
 use stdClass;
 use Throwable;
 
-/**
- * Owner-scoped cache key builder and accessor.
- *
- * Enforces `owner:{ownerScopeKey}:{logicalKey}` pattern to prevent cache bleed
- * across tenants in a shared-cache, single-database multitenancy model.
- *
- * @example
- * ```php
- * // Build an owner-scoped cache key
- * $key = OwnerCache::key($owner, 'user.preferences');
- * // Result: "owner:sha256hash:v<version>:user.preferences"
- *
- * // Get/put with owner scoping
- * $prefs = OwnerCache::get($owner, 'user.preferences');
- *
- * OwnerCache::put($owner, 'user.preferences', $preferences, CarbonImmutable::now()->addHour());
- *
- * // Forget owner-scoped key
- * OwnerCache::forget($owner, 'user.preferences');
- *
- * // Forget all keys for an owner (by prefix)
- * OwnerCache::forgetOwner($owner);
- * ```
- */
 final class OwnerCache
 {
     /** @var array{__aiarmada_owner_cache_null__: true} */
     private const array NULL_SENTINEL = ['__aiarmada_owner_cache_null__' => true];
+
+    private const string VALUE_SENTINEL = '__aiarmada_owner_cache_number__';
 
     /**
      * Build an owner-scoped cache key.
@@ -69,9 +46,6 @@ final class OwnerCache
         return self::keyForOwnerKey(OwnerScopeKey::forOwner($owner), $logicalKey);
     }
 
-    /**
-     * Current cache version for the owner. Bumped by forgetOwner().
-     */
     public static function version(Model | OwnerScopeIdentifiable | null $owner): string
     {
         return self::versionForOwnerKey(OwnerScopeKey::forOwner($owner));
@@ -92,14 +66,11 @@ final class OwnerCache
         return self::unwrap(
             self::repositoryForOwnerKey($ownerKey)->get(
                 self::keyForOwnerKey($ownerKey, $logicalKey),
-                $default
+                fn (): mixed => self::wrap(value($default)),
             )
         );
     }
 
-    /**
-     * Store a value in the owner-scoped cache.
-     */
     public static function put(Model | OwnerScopeIdentifiable | null $owner, string $logicalKey, mixed $value, DateTimeInterface | DateInterval | int | null $ttl = null): void
     {
         $ownerKey = OwnerScopeKey::forOwner($owner);
@@ -202,9 +173,6 @@ final class OwnerCache
         return $callback();
     }
 
-    /**
-     * Forget an owner-scoped cache key.
-     */
     public static function forget(Model | OwnerScopeIdentifiable | null $owner, string $logicalKey): bool
     {
         $ownerKey = OwnerScopeKey::forOwner($owner);
@@ -212,13 +180,6 @@ final class OwnerCache
         return self::repositoryForOwnerKey($ownerKey)->forget(self::keyForOwnerKey($ownerKey, $logicalKey));
     }
 
-    /**
-     * Forget all cache keys for an owner.
-     *
-     * Invalidation is portable: the owner's cache version is bumped so every
-     * versioned key stops resolving on any driver. Tag flush is kept as a
-     * best-effort memory release on drivers that support tagging.
-     */
     public static function forgetOwner(Model | OwnerScopeIdentifiable | null $owner): void
     {
         $ownerKey = OwnerScopeKey::forOwner($owner);
@@ -227,7 +188,6 @@ final class OwnerCache
             try {
                 Cache::tags([self::tag($ownerKey)])->flush();
             } catch (Throwable) {
-                // Driver doesn't support tagging; the version bump below still invalidates.
             }
         }
 
@@ -274,9 +234,6 @@ final class OwnerCache
         }
     }
 
-    /**
-     * Unique in-process sentinel used to detect a cache miss.
-     */
     private static function missedSentinel(): stdClass
     {
         return new stdClass;
@@ -284,12 +241,33 @@ final class OwnerCache
 
     private static function wrap(mixed $value): mixed
     {
-        return $value === null ? self::NULL_SENTINEL : $value;
+        if ($value === null) {
+            return self::NULL_SENTINEL;
+        }
+
+        if (is_int($value) || is_float($value) || $value === self::NULL_SENTINEL || self::isWrappedValue($value)) {
+            return [self::VALUE_SENTINEL => $value];
+        }
+
+        return $value;
     }
 
     private static function unwrap(mixed $value): mixed
     {
-        return $value === self::NULL_SENTINEL ? null : $value;
+        if ($value === self::NULL_SENTINEL) {
+            return null;
+        }
+
+        if (self::isWrappedValue($value)) {
+            return $value[self::VALUE_SENTINEL];
+        }
+
+        return $value;
+    }
+
+    private static function isWrappedValue(mixed $value): bool
+    {
+        return is_array($value) && count($value) === 1 && array_key_exists(self::VALUE_SENTINEL, $value);
     }
 
     private static function supportsLocks(mixed $repository): bool
