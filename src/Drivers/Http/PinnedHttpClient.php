@@ -47,7 +47,6 @@ final class PinnedHttpClient
         }
 
         $allowedCurl = array_filter([
-            defined('CURLOPT_MAXFILESIZE') ? constant('CURLOPT_MAXFILESIZE') : null,
             defined('CURLOPT_LOW_SPEED_LIMIT') ? constant('CURLOPT_LOW_SPEED_LIMIT') : null,
             defined('CURLOPT_LOW_SPEED_TIME') ? constant('CURLOPT_LOW_SPEED_TIME') : null,
         ], static fn ($value): bool => $value !== null);
@@ -176,10 +175,6 @@ final class PinnedHttpClient
     ): ?Response {
         $maxBytes = max(1, $maxBytes);
         $curlOptions = [];
-
-        if (defined('CURLOPT_MAXFILESIZE')) {
-            $curlOptions[constant('CURLOPT_MAXFILESIZE')] = $maxBytes + 1;
-        }
 
         if (defined('CURLOPT_LOW_SPEED_LIMIT') && defined('CURLOPT_LOW_SPEED_TIME')) {
             $curlOptions[constant('CURLOPT_LOW_SPEED_LIMIT')] = 1024;
