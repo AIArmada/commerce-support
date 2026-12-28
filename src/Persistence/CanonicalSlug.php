@@ -52,7 +52,7 @@ final class CanonicalSlug
                 $model->newQuery()->whereKey($model->getKey())->toBase()->update(['slug' => $target]);
                 $model->forceFill(['slug' => $target])->syncOriginalAttribute('slug');
             } else {
-                $model::withoutTimestamps(static fn () => $model->forceFill(['slug' => $target])->saveQuietly());
+                $model->forceFill(['slug' => $target])->saveQuietly();
             }
 
             return self::syncChanged($model, $previous, $recorder);

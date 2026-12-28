@@ -211,7 +211,7 @@ final class BoostUpdateCommand extends Command
             $replacement = "<laravel-boost-guidelines>\n" . $guidelines . "\n</laravel-boost-guidelines>";
 
             if (preg_match($pattern, $content)) {
-                $newContent = preg_replace($pattern, $replacement, $content, 1);
+                $newContent = preg_replace_callback($pattern, static fn (): string => $replacement, $content, 1);
             } else {
                 $frontMatterStr = '';
 

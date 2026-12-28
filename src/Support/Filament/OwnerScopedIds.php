@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Support\Filament;
 
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
+use AIArmada\CommerceSupport\Support\ModelLockKeys;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
@@ -33,6 +34,23 @@ final class OwnerScopedIds
 
         /** @var Builder<Model> $query */
         $query = $modelClass::query();
+
+        $model = $query->getModel();
+        $validKeys = [];
+
+        foreach ($ids as $id) {
+            $keys = ModelLockKeys::normalize($model, [$id]);
+
+            if ($keys !== null) {
+                $validKeys[] = $keys[0];
+            }
+        }
+
+        $ids = array_values(array_unique($validKeys));
+
+        if ($ids === []) {
+            return [];
+        }
 
         if ($config->enabled) {
             $owner = OwnerContext::resolveConfigured($config);

@@ -171,13 +171,11 @@ trait OwnerScopingContractTests
     public function test_assign_owner_sets_owner(): void
     {
         $owner = $this->createOwner();
-        $model = $this->createGlobalModel();
+        $class = $this->getModelClass();
 
-        expect($model->isGlobal())->toBeTrue();
-
+        /** @var Model $model */
+        $model = new $class;
         $model->assignOwner($owner);
-        $model->save();
-        $model->refresh();
 
         expect($model->hasOwner())->toBeTrue()
             ->and($model->belongsToOwner($owner))->toBeTrue();

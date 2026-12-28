@@ -49,6 +49,11 @@ final class NotificationPreference extends Model
         'meta',
     ];
 
+    protected $attributes = [
+        'is_enabled' => true,
+        'digest_frequency' => 'instant',
+    ];
+
     public function getTable(): string
     {
         return config('commerce-support.database.tables.notification_preferences', 'notification_preferences');

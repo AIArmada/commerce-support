@@ -133,7 +133,8 @@ final class PinnedHttpClient
                 return $response;
             }
 
-            if ($response->status() === 303) {
+            if ($response->status() === 303
+                || (in_array($response->status(), [301, 302], true) && mb_strtoupper($method) === 'POST')) {
                 $method = 'GET';
                 unset($options['body'], $options['json'], $options['form_params'], $options['multipart']);
             }
@@ -147,7 +148,13 @@ final class PinnedHttpClient
             $nextUrl = self::resolveRelativeUrl($target->url, $location);
             $next = $guard->validate($nextUrl);
             if ($next->host !== $target->host || $next->scheme !== $target->scheme || $next->port !== $target->port) {
-                if ($configure !== null || $headers !== [] || isset($options['headers']) || isset($options['auth']) || isset($options['cookies'])) {
+                if ($configure !== null
+                    || $headers !== []
+                    || isset($options['headers'])
+                    || isset($options['auth'])
+                    || isset($options['cookies'])
+                    || self::hasBodyOptions($options)
+                    || ! in_array(mb_strtoupper($method), ['GET', 'HEAD'], true)) {
                     throw new InvalidArgumentException('Cross-origin redirects with request configuration or credentials are not allowed.');
                 }
             }
@@ -280,6 +287,15 @@ final class PinnedHttpClient
         }
 
         return $body;
+    }
+
+    /** @param array<string, mixed> $options */
+    private static function hasBodyOptions(array $options): bool
+    {
+        return isset($options['body'])
+            || isset($options['json'])
+            || isset($options['form_params'])
+            || isset($options['multipart']);
     }
 
     private static function isResponseBodyLimitExceeded(Throwable $exception): bool

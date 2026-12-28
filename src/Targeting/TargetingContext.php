@@ -189,6 +189,10 @@ readonly class TargetingContext implements TargetingContextInterface
             }
         }
 
+        if ($this->environmentContext->timezone !== '') {
+            return $this->environmentContext->timezone;
+        }
+
         return config('app.timezone', 'UTC');
     }
 

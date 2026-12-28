@@ -40,6 +40,13 @@ final class BoostInstallCommand extends Command
         $appNamespace = $this->getAppNamespace($appPath);
 
         try {
+            EnsureCustomGuidelinesSymlinkAction::run(
+                projectRoot: $projectRoot,
+                warn: function (string $message): void {
+                    $this->components->warn($message);
+                },
+            );
+
             app()->setBasePath($projectRoot);
 
             if ($appPath !== null) {
@@ -49,13 +56,6 @@ final class BoostInstallCommand extends Command
             if ($appNamespace !== null) {
                 $this->setApplicationNamespace($appNamespace);
             }
-
-            EnsureCustomGuidelinesSymlinkAction::run(
-                projectRoot: $projectRoot,
-                warn: function (string $message): void {
-                    $this->components->warn($message);
-                },
-            );
 
             $exitCode = $this->call('boost:install');
         } finally {

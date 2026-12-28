@@ -7,11 +7,13 @@ namespace AIArmada\CommerceSupport\Features\Reporting\Actions;
 use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Features\Reporting\Api\ReportStatus;
 use AIArmada\CommerceSupport\Features\Reporting\Models\Report;
+use AIArmada\CommerceSupport\Support\ModelLockKeys;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 
 final readonly class TransitionReport
@@ -25,6 +27,14 @@ final readonly class TransitionReport
         if (! $reviewer->exists || $reviewer->getConnection() !== $model->getConnection()) {
             throw new InvalidArgumentException('The reviewer must be persisted.');
         }
+
+        $keys = ModelLockKeys::normalize($model, [$id]);
+
+        if ($keys === null) {
+            throw (new ModelNotFoundException)->setModel($model::class, [$id]);
+        }
+
+        $id = $keys[0];
 
         return $model->getConnection()->transaction(function () use ($model, $id, $status, $reviewer, $resolution): bool {
             $report = $model->newQuery()->whereKey($id)->lockForUpdate()->firstOrFail();

@@ -103,7 +103,7 @@ final class PublishMigrationsCommand extends Command
         bool $force,
         bool $dryRun
     ): string {
-        $sourceFileName = basename($sourceFile);
+        $sourceFileName = self::publishedFileName(basename($sourceFile));
         $targetFile = $migrationPath . '/' . $sourceFileName;
 
         if ($files->exists($targetFile) && ! $force) {
@@ -132,6 +132,19 @@ final class PublishMigrationsCommand extends Command
         );
 
         return 'published';
+    }
+
+    private static function publishedFileName(string $fileName): string
+    {
+        if (str_ends_with($fileName, '.stub')) {
+            $fileName = mb_substr($fileName, 0, -5);
+
+            if (! str_ends_with($fileName, '.php')) {
+                $fileName .= '.php';
+            }
+        }
+
+        return $fileName;
     }
 
     /**

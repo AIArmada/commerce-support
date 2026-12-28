@@ -6,9 +6,11 @@ namespace AIArmada\CommerceSupport\Features\Reporting\Actions;
 
 use AIArmada\CommerceSupport\Authorization\ReportPermission;
 use AIArmada\CommerceSupport\Features\Reporting\Models\Report;
+use AIArmada\CommerceSupport\Support\ModelLockKeys;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -26,6 +28,14 @@ final readonly class UpdateReport
                 throw new InvalidArgumentException('Report identities must be persisted on the report database connection.');
             }
         }
+
+        $keys = ModelLockKeys::normalize($model, [$id]);
+
+        if ($keys === null) {
+            throw (new ModelNotFoundException)->setModel($model::class, [$id]);
+        }
+
+        $id = $keys[0];
 
         return $model->getConnection()->transaction(function () use ($model, $id, $actor, $reportable, $reporter, $content, $resolution, $reviewer): Report {
             $report = $model->newQuery()->whereKey($id)->lockForUpdate()->firstOrFail();

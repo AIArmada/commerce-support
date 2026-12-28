@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\CommerceSupport\Support;
 
 use Closure;
+use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\ServiceProvider;
 
 final class ConditionalMigrationLoader
@@ -13,6 +14,11 @@ final class ConditionalMigrationLoader
      * @var array<string, string>
      */
     private static array $syntheticTimestamps = [];
+
+    /**
+     * @var list<string>
+     */
+    private static array $skippedPublishedMigrations = [];
 
     /**
      * Vendor stubs that must be safe to re-run, keyed by migration suffix.
@@ -56,10 +62,37 @@ final class ConditionalMigrationLoader
             return;
         }
 
+        $explicitSuffix = $publishedSuffix !== null;
         $publishedSuffix ??= self::normalizeMigrationSuffix($migrationPath);
 
-        if ($publishedSuffix === null || self::publishedMigrationExists($publishedSuffix)) {
+        if ($publishedSuffix === null) {
             return;
+        }
+
+        $publishedPaths = self::publishedMigrationPaths($publishedSuffix);
+
+        if ($publishedPaths !== []) {
+            if (! $explicitSuffix) {
+                return;
+            }
+
+            $sourceContents = self::readMigrationContents($migrationPath);
+            $matching = [];
+            $conflicting = [];
+
+            foreach ($publishedPaths as $publishedPath) {
+                if ($sourceContents !== null && self::readMigrationContents($publishedPath) === $sourceContents) {
+                    $matching[] = $publishedPath;
+                } else {
+                    $conflicting[] = $publishedPath;
+                }
+            }
+
+            self::skipPublishedMigrations($conflicting);
+
+            if ($matching !== []) {
+                return;
+            }
         }
 
         $runtimeMigrationPath = self::materializeRuntimeMigration($migrationPath, $publishedSuffix);
@@ -98,11 +131,47 @@ final class ConditionalMigrationLoader
         return $withoutTimestamp;
     }
 
-    private static function publishedMigrationExists(string $suffix): bool
+    /**
+     * @return list<string>
+     */
+    private static function publishedMigrationPaths(string $suffix): array
     {
         $matches = glob(database_path("migrations/*_{$suffix}.php"));
 
-        return is_array($matches) && $matches !== [];
+        return is_array($matches) ? $matches : [];
+    }
+
+    private static function readMigrationContents(string $path): ?string
+    {
+        $contents = file_get_contents($path);
+
+        if (! is_string($contents)) {
+            return null;
+        }
+
+        return mb_trim(str_replace(["\r\n", "\r"], "\n", $contents));
+    }
+
+    /**
+     * @param  list<string>  $paths
+     */
+    private static function skipPublishedMigrations(array $paths): void
+    {
+        if ($paths === []) {
+            return;
+        }
+
+        $names = array_map(
+            static fn (string $path): string => str_replace('.php', '', basename($path)),
+            $paths,
+        );
+
+        self::$skippedPublishedMigrations = array_values(array_unique([
+            ...self::$skippedPublishedMigrations,
+            ...$names,
+        ]));
+
+        Migrator::withoutMigrations(self::$skippedPublishedMigrations);
     }
 
     private static function materializeRuntimeMigration(string $migrationPath, string $publishedSuffix): string

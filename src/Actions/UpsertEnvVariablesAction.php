@@ -25,7 +25,8 @@ final class UpsertEnvVariablesAction
             throw new RuntimeException("Cannot upsert environment variables: {$envPath} does not exist.");
         }
 
-        $lock = fopen($envPath, 'r');
+        $lockPath = $envPath . '.lock';
+        $lock = fopen($lockPath, 'c');
 
         if ($lock === false) {
             throw new RuntimeException("Cannot lock {$envPath} for environment update.");
@@ -84,12 +85,25 @@ final class UpsertEnvVariablesAction
             }
         }
 
-        $temporaryPath = $envPath . '.tmp';
+        $temporaryPath = $envPath . '.tmp.' . bin2hex(random_bytes(8));
+        $permissions = fileperms($envPath);
 
-        File::put($temporaryPath, implode("\n", $lines));
+        try {
+            if (File::put($temporaryPath, implode("\n", $lines)) === false) {
+                throw new RuntimeException("Cannot write temporary environment file for {$envPath}.");
+            }
 
-        if (! rename($temporaryPath, $envPath)) {
-            throw new RuntimeException("Cannot replace {$envPath} with updated environment.");
+            if ($permissions !== false) {
+                chmod($temporaryPath, $permissions & 0777);
+            }
+
+            if (! rename($temporaryPath, $envPath)) {
+                throw new RuntimeException("Cannot replace {$envPath} with updated environment.");
+            }
+        } finally {
+            if (file_exists($temporaryPath)) {
+                @unlink($temporaryPath);
+            }
         }
     }
 
@@ -115,11 +129,10 @@ final class UpsertEnvVariablesAction
 
     private function formatEnvValue(string $value): string
     {
-        $value = str_replace(["\r\n", "\r", "\n"], '\\n', $value);
-
         $escaped = str_replace('\\', '\\\\', $value);
         $escaped = str_replace('"', '\\"', $escaped);
         $escaped = str_replace('$', '\\$', $escaped);
+        $escaped = str_replace(["\r\n", "\r", "\n"], '\\n', $escaped);
 
         return '"' . $escaped . '"';
     }

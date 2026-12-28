@@ -157,17 +157,17 @@ trait HasPaymentStatus
             $original = $model->getOriginal($attribute);
             $new = $model->getAttribute($attribute);
 
-            if ($original === null) {
+            if ($original === null || $new === null) {
                 return;
             }
 
             $originalStatus = $original instanceof PaymentStatus
                 ? $original
-                : PaymentStatus::tryFrom($original);
+                : (is_string($original) ? PaymentStatus::tryFrom($original) : null);
 
             $newStatus = $new instanceof PaymentStatus
                 ? $new
-                : PaymentStatus::tryFrom($new);
+                : (is_string($new) ? PaymentStatus::tryFrom($new) : null);
 
             if ($originalStatus === null || $newStatus === null) {
                 return;

@@ -22,11 +22,13 @@ class UserDateTimeFormatter
         ?Request $request = null,
         ?string $timezone = null,
     ): string {
-        if (! $dateTime instanceof CarbonInterface) {
+        $resolved = self::resolveDateTime($dateTime);
+
+        if ($resolved === null) {
             return '';
         }
 
-        return $dateTime->copy()->timezone($timezone ?? self::resolveTimezone($request))->format($format);
+        return $resolved->copy()->timezone($timezone ?? self::resolveTimezone($request))->format($format);
     }
 
     public static function translatedFormat(
@@ -35,14 +37,33 @@ class UserDateTimeFormatter
         ?Request $request = null,
         ?string $timezone = null,
     ): string {
-        if (! $dateTime instanceof CarbonInterface) {
+        $resolved = self::resolveDateTime($dateTime);
+
+        if ($resolved === null) {
             return '';
         }
 
-        return $dateTime->copy()
+        return $resolved->copy()
             ->timezone($timezone ?? self::resolveTimezone($request))
             ->locale(app()->getLocale())
             ->translatedFormat($format);
+    }
+
+    private static function resolveDateTime(CarbonInterface | string | null $dateTime): ?CarbonInterface
+    {
+        if ($dateTime instanceof CarbonInterface) {
+            return $dateTime;
+        }
+
+        if (! is_string($dateTime) || mb_trim($dateTime) === '') {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::parse($dateTime);
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     public static function userNow(?Request $request = null): CarbonInterface

@@ -105,7 +105,7 @@ return [
 
 #### `morph_key_type`
 
-Controls the Schema default morph key type for polymorphic relationships. It applies only to owner morphs declared with the guideline-literal `nullableMorphs('owner')`; migrations that declare an explicit `nullableUuidMorphs('owner')` ignore this setting, as do non-owner holder morphs with explicit string or uuid columns (seating hosts and holders, pass registrations), which stay independent so they keep accepting both integer-like and uuid keys whatever the owner key shape is.
+Controls the Schema default morph key type for polymorphic relationships. For owner columns it applies only to morphs declared with the guideline-literal `nullableMorphs('owner')`; migrations that declare an explicit `nullableUuidMorphs('owner')` ignore this setting, as do non-owner holder morphs with explicit string or uuid columns (seating hosts and holders, pass registrations), which stay independent so they keep accepting both integer-like and uuid keys whatever the owner key shape is. Packages that document non-owner morph columns as following this setting (for example Cashier CHIP `billable_id` and CHIP customer `subject_id`) choose their column type from this value while keeping owner columns UUID.
 
 | Value | Description |
 |-------|-------------|

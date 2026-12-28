@@ -68,20 +68,16 @@ trait HasCommerceAudit
      */
     public function transformAudit(array $data): array
     {
-        $sensitiveFields = $this->getSensitiveFields();
-
-        if (isset($data['old_values'])) {
-            foreach ($sensitiveFields as $field) {
-                if (isset($data['old_values'][$field])) {
-                    $data['old_values'][$field] = '[REDACTED]';
-                }
+        foreach (['old_values', 'new_values'] as $column) {
+            if (! isset($data[$column]) || ! is_array($data[$column])) {
+                continue;
             }
-        }
 
-        if (isset($data['new_values'])) {
-            foreach ($sensitiveFields as $field) {
-                if (isset($data['new_values'][$field])) {
-                    $data['new_values'][$field] = '[REDACTED]';
+            foreach (array_keys($data[$column]) as $attribute) {
+                $attribute = (string) $attribute;
+
+                if ($this->isSensitiveAuditAttribute($attribute) && isset($data[$column][$attribute])) {
+                    $data[$column][$attribute] = '[REDACTED]';
                 }
             }
         }
@@ -239,11 +235,12 @@ trait HasCommerceAudit
             return false;
         }
 
-        $sensitiveFields = $this->getSensitiveFields();
         $restored = false;
 
         foreach ($values as $attribute => $value) {
-            if ($this->isFillable($attribute) && ! in_array($attribute, $sensitiveFields, true) && $value !== '[REDACTED]') {
+            $attribute = (string) $attribute;
+
+            if ($this->isFillable($attribute) && ! $this->isSensitiveAuditAttribute($attribute) && $value !== '[REDACTED]') {
                 $this->setAttribute($attribute, $value);
                 $restored = true;
             }
@@ -263,6 +260,12 @@ trait HasCommerceAudit
     protected function getSensitiveFields(): array
     {
         return SensitiveAttributes::list();
+    }
+
+    protected function isSensitiveAuditAttribute(string $attribute): bool
+    {
+        return SensitiveAttributes::matches($attribute)
+            || in_array($attribute, $this->getAuditExclude(), true);
     }
 
     /**

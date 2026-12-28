@@ -51,10 +51,6 @@ readonly class EnvironmentContext
      */
     public static function fromRequest(?Request $request, array $metadata = []): self
     {
-        if ($request === null) {
-            return new self(metadata: $metadata);
-        }
-
         return new self(
             channel: self::extractChannel($request, $metadata),
             device: self::extractDevice($request, $metadata),
@@ -64,8 +60,10 @@ readonly class EnvironmentContext
             timezone: self::extractTimezone($request, $metadata),
             referrer: self::extractReferrer($request, $metadata),
             currency: $metadata['currency'] ?? config('app.currency', 'USD'),
-            locale: $request->getPreferredLanguage() ?? config('app.locale', 'en'),
-            utm: self::extractUtm($request),
+            locale: $request !== null
+                ? ($request->getPreferredLanguage() ?? config('app.locale', 'en'))
+                : (isset($metadata['locale']) ? (string) $metadata['locale'] : null),
+            utm: $request !== null ? self::extractUtm($request) : [],
             metadata: $metadata,
         );
     }
@@ -144,13 +142,13 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractChannel(Request $request, array $metadata): string
+    private static function extractChannel(?Request $request, array $metadata): string
     {
         if (isset($metadata['channel'])) {
             return (string) $metadata['channel'];
         }
 
-        if (self::trustProxyHeaders()) {
+        if ($request !== null && self::trustProxyHeaders()) {
             $channel = $request->header('X-Channel')
                 ?? $request->header('X-Sales-Channel');
 
@@ -163,10 +161,14 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractDevice(Request $request, array $metadata): string
+    private static function extractDevice(?Request $request, array $metadata): string
     {
         if (isset($metadata['device'])) {
             return (string) $metadata['device'];
+        }
+
+        if ($request === null) {
+            return 'desktop';
         }
 
         $userAgent = $request->userAgent() ?? '';
@@ -183,13 +185,13 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractCountry(Request $request, array $metadata): ?string
+    private static function extractCountry(?Request $request, array $metadata): ?string
     {
         if (isset($metadata['country'])) {
             return (string) $metadata['country'];
         }
 
-        if (self::trustProxyHeaders()) {
+        if ($request !== null && self::trustProxyHeaders()) {
             $country = $request->header('CF-IPCountry')
                 ?? $request->header('X-Country')
                 ?? $request->header('X-Geo-Country');
@@ -203,13 +205,13 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractRegion(Request $request, array $metadata): ?string
+    private static function extractRegion(?Request $request, array $metadata): ?string
     {
         if (isset($metadata['region'])) {
             return (string) $metadata['region'];
         }
 
-        if (self::trustProxyHeaders()) {
+        if ($request !== null && self::trustProxyHeaders()) {
             $region = $request->header('CF-Region')
                 ?? $request->header('X-Region')
                 ?? $request->header('X-Geo-Region');
@@ -223,13 +225,13 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractCity(Request $request, array $metadata): ?string
+    private static function extractCity(?Request $request, array $metadata): ?string
     {
         if (isset($metadata['city'])) {
             return (string) $metadata['city'];
         }
 
-        if (self::trustProxyHeaders()) {
+        if ($request !== null && self::trustProxyHeaders()) {
             $city = $request->header('CF-IPCity')
                 ?? $request->header('X-City')
                 ?? $request->header('X-Geo-City');
@@ -243,13 +245,13 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractTimezone(Request $request, array $metadata): string
+    private static function extractTimezone(?Request $request, array $metadata): string
     {
         if (isset($metadata['timezone'])) {
             return (string) $metadata['timezone'];
         }
 
-        if (self::trustProxyHeaders()) {
+        if ($request !== null && self::trustProxyHeaders()) {
             $timezone = $request->header('X-Timezone');
             if ($timezone !== null) {
                 return $timezone;
@@ -260,10 +262,14 @@ readonly class EnvironmentContext
     }
 
     /** @param array<string, mixed> $metadata */
-    private static function extractReferrer(Request $request, array $metadata): ?string
+    private static function extractReferrer(?Request $request, array $metadata): ?string
     {
         if (isset($metadata['referrer'])) {
             return (string) $metadata['referrer'];
+        }
+
+        if ($request === null) {
+            return null;
         }
 
         $referer = $request->header('Referer');

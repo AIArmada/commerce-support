@@ -9,11 +9,10 @@ use AIArmada\CommerceSupport\Support\ModelLockKeys;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerQuery;
 use AIArmada\CommerceSupport\Support\OwnerScope;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -36,8 +35,10 @@ final class ResolveOwnedModelOrFailAction
         bool $lockForUpdate = false,
     ): Model {
         $query = $this->ownedQuery($modelClass, $owner, $includeGlobal);
+        $model = $query->getModel();
+        $keys = ModelLockKeys::normalize($model, [is_int($id) ? (string) $id : $id]);
 
-        if (in_array(HasUuids::class, class_uses_recursive($query->getModel()), true) && (! is_string($id) || ! Str::isUuid($id))) {
+        if ($keys === null) {
             throw new AuthorizationException($message ?? 'Referenced record is not accessible in the current owner scope.');
         }
 
@@ -45,7 +46,7 @@ final class ResolveOwnedModelOrFailAction
             $query->lockForUpdate();
         }
 
-        $model = $query->whereKey($id)->first();
+        $model = $query->whereKey($keys[0])->first();
 
         if ($model !== null) {
             return $model;
@@ -104,13 +105,15 @@ final class ResolveOwnedModelOrFailAction
             /** @var OwnerScopeConfig $resolved */
             $resolved = $modelClass::ownerScopeConfig();
             $config = $resolved;
+        } elseif (method_exists($modelClass, 'scopeForOwner')) {
+            $config = OwnerScopeConfigFactory::forModelClass($modelClass);
+        }
 
-            if (! $config->enabled) {
-                throw new InvalidArgumentException(sprintf(
-                    '%s has owner scoping disabled. Do not use OwnerWriteGuard on models that opt out of owner scoping.',
-                    $modelClass,
-                ));
-            }
+        if ($config !== null && ! $config->enabled) {
+            throw new InvalidArgumentException(sprintf(
+                '%s has owner scoping disabled. Do not use OwnerWriteGuard on models that opt out of owner scoping.',
+                $modelClass,
+            ));
         }
 
         if ($owner === OwnerContext::CURRENT) {
@@ -133,12 +136,6 @@ final class ResolveOwnedModelOrFailAction
                 $includeGlobal,
                 $config->ownerTypeColumn,
                 $config->ownerIdColumn,
-            );
-        } elseif (method_exists($modelClass, 'scopeForOwner')) {
-            $query = OwnerQuery::applyToEloquentBuilder(
-                $query->withoutGlobalScope(OwnerScope::class),
-                $owner,
-                $includeGlobal,
             );
         } else {
             throw new InvalidArgumentException(sprintf(
