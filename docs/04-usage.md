@@ -48,6 +48,8 @@ $summary = OwnerCache::remember($owner, 'cart.summary', now()->addMinutes(30), f
 });
 ```
 
+`MoneyNormalizer::fromDecimal()` and `MoneyNormalizer::toDecimalString()` accept a currency code as their second argument. They use its minor-unit precision and default to two decimal places when omitted. For example, `MoneyNormalizer::fromDecimal('1.234', 'KWD')` returns `1234`.
+
 `MoneyNormalizer::format()` now defaults to `MYR` when you omit the currency code. Pass an explicit code whenever a downstream package or UI contract needs a different currency.
 
 ## 4. Use the shared catalog contracts

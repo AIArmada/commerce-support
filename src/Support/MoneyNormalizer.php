@@ -115,9 +115,11 @@ final class MoneyNormalizer
         return $formatter->formatCurrency($amount, $currencyCode);
     }
 
-    public static function fromDecimal(string | int | float $amount): int
+    public static function fromDecimal(string | int | float $amount, ?string $currency = null): int
     {
-        return BigDecimal::of((string) $amount)->multipliedBy(100)->toScale(0, RoundingMode::HalfUp)->toInt();
+        $precision = $currency === null ? 2 : MoneyFormatter::precisionFor($currency);
+
+        return BigDecimal::of((string) $amount)->toScale($precision, RoundingMode::HalfUp)->getUnscaledValue()->toInt();
     }
 
     public static function adjustPercentage(int $minor, string | int | float $percentage, bool $increase): int
@@ -129,11 +131,10 @@ final class MoneyNormalizer
         return BigDecimal::of($minor)->multipliedBy($factor)->dividedBy(100, 0, RoundingMode::HalfUp)->toInt();
     }
 
-    public static function toDecimalString(int $minor): string
+    public static function toDecimalString(int $minor, ?string $currency = null): string
     {
-        $whole = abs(intdiv($minor, 100));
-        $fraction = mb_str_pad((string) abs($minor % 100), 2, '0', STR_PAD_LEFT);
+        $precision = $currency === null ? 2 : MoneyFormatter::precisionFor($currency);
 
-        return ($minor < 0 ? '-' : '') . $whole . '.' . $fraction;
+        return (string) BigDecimal::ofUnscaledValue($minor, $precision);
     }
 }
